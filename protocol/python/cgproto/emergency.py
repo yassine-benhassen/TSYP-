@@ -131,15 +131,23 @@ def build_message(
     return msg
 
 
+def _keys(obj: Any) -> set[str]:
+    """Every field name at any depth."""
+    if isinstance(obj, dict):
+        return set(obj) | set().union(*(_keys(v) for v in obj.values()))
+    if isinstance(obj, list):
+        return set().union(*(_keys(v) for v in obj)) if obj else set()
+    return set()
+
+
 def check_minimal(msg: dict[str, Any]) -> None:
     """Raise ValueError if the body carries any field outside the minimal set."""
     extra = set(msg) - ALLOWED_KEYS
     if extra:
         raise ValueError(f"fields not allowed in an emergency message: {sorted(extra)}")
-    text = json.dumps(msg).lower()
-    for word in FORBIDDEN_KEYS:
-        if f'"{word}"' in text:
-            raise ValueError(f"forbidden field {word!r}")
+    bad = {k.lower() for k in _keys(msg)} & FORBIDDEN_KEYS
+    if bad:
+        raise ValueError(f"forbidden field(s): {sorted(bad)}")
 
 
 # --- pseudonym certificates -------------------------------------------------------------
@@ -253,6 +261,7 @@ def message_age(msg: dict[str, Any], now: datetime) -> timedelta:
 def save_private_key(key: ec.EllipticCurvePrivateKey, path: str) -> None:
     """Write a PEM private key readable only by the owner."""
     pem = key.private_bytes(serialization.Encoding.PEM, serialization.PrivateFormat.PKCS8, serialization.NoEncryption())
+    os.makedirs(os.path.dirname(os.path.abspath(path)), exist_ok=True)
     fd = os.open(path, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)
     with os.fdopen(fd, "wb") as f:
         f.write(pem)
@@ -269,6 +278,7 @@ def load_private_key(path: str) -> ec.EllipticCurvePrivateKey:
 
 def save_public_key(key: ec.EllipticCurvePublicKey, path: str) -> None:
     """Write a PEM public key."""
+    os.makedirs(os.path.dirname(os.path.abspath(path)), exist_ok=True)
     with open(path, "wb") as f:
         f.write(key.public_bytes(serialization.Encoding.PEM, serialization.PublicFormat.SubjectPublicKeyInfo))
 

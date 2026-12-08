@@ -48,6 +48,9 @@ class Telematics:
         self.url = url
         self.ctx = ssl.create_default_context(cafile=str(tls_ca))
         self.ctx.minimum_version = ssl.TLSVersion.TLSv1_3
+        # Direct connection: the emergency link must not depend on a system proxy setting.
+        self.opener = urllib.request.build_opener(urllib.request.ProxyHandler({}),
+                                                  urllib.request.HTTPSHandler(context=self.ctx))
         self.psap_pub = emergency.load_public_key(str(psap_pub))
         self.pseudonym = take_pseudonym(pseudonyms)
         self.outbox = outbox
@@ -87,7 +90,7 @@ class Telematics:
     def _post(self, body: bytes) -> dict[str, Any]:
         req = urllib.request.Request(self.url, data=body, method="POST",
                                      headers={"Content-Type": "application/json"})
-        with urllib.request.urlopen(req, context=self.ctx, timeout=5) as resp:
+        with self.opener.open(req, timeout=5) as resp:
             return json.loads(resp.read().decode())
 
     def flush(self) -> int:
