@@ -83,6 +83,12 @@ bool sdm_enrol_allowed(const sdm_t *s)
 
 /* ------------------------------------------------------------------ CAN */
 
+/** Either side latched SECURITY-DEGRADED (the ECU reports its own in CG_ECU_STATUS). */
+static bool security_degraded(const sdm_t *s)
+{
+    return s->degraded || (s->ecu.faults & CG_FAULT_SECURITY) != 0;
+}
+
 static void send_sync(sdm_t *s, uint32_t now)
 {
     uint8_t f[8];
@@ -123,6 +129,10 @@ void sdm_on_frame(sdm_t *s, uint16_t id, const uint8_t data[8], uint32_t now_ms)
     if (r == CG_RX_OK) {
         cg_ecu_status_t st;
         if (cg_status_unpack(data, &st)) {
+            if ((st.faults & CG_FAULT_SECURITY) && !(s->ecu.faults & CG_FAULT_SECURITY)) {
+                say(s, "ECU reports SECURITY-DEGRADED -> driver warned");
+                s->t_advisory = now_ms - s->cfg.advisory_repeat_ms; /* warn at once */
+            }
             s->ecu = st;
             if (st.resync_req && now_ms - s->t_sync >= 200u) {
                 send_sync(s, now_ms);
@@ -133,6 +143,7 @@ void sdm_on_frame(sdm_t *s, uint16_t id, const uint8_t data[8], uint32_t now_ms)
     }
     if (s->rx_ecu.degraded && !was) {
         s->degraded = true;
+        s->t_advisory = now_ms - s->cfg.advisory_repeat_ms; /* warn at once */
         say(s, "SECURITY-DEGRADED: 8 MAC failures, no new actuation, hazards on");
     }
 }
@@ -508,7 +519,7 @@ static void can_step(sdm_t *s, uint32_t now)
     if (now - s->t_cmd >= CG_PERIOD_CMD_MS) {
         cg_cmd_t c;
         c.phase = sdm_phase(s);
-        c.hazards = s->state == 6 || s->degraded;
+        c.hazards = s->state == 6 || security_degraded(s);
         c.event = s->event;
         c.state = s->state;
         c.acoustic = s->state == 6 && !s->prompt_busy;
@@ -567,7 +578,7 @@ void sdm_step(sdm_t *s, const sdm_in_t *in, sdm_out_t *out)
     }
 
     if (out->prompt == SDM_PROMPT_NONE && !s->prompt_busy && s->vs == VS_IDLE) {
-        if (s->degraded && s->state != 6 && now - s->t_advisory >= s->cfg.advisory_repeat_ms) {
+        if (security_degraded(s) && s->state != 6 && now - s->t_advisory >= s->cfg.advisory_repeat_ms) {
             request_prompt(s, SDM_PROMPT_SECURITY, out);
             s->t_advisory = now;
         } else if ((s->state == 2 || s->state == 5) && now - s->t_advisory >= s->cfg.advisory_repeat_ms) {

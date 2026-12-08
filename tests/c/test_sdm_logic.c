@@ -396,6 +396,32 @@ static void test_mrm_cancel_and_link_loss(void)
     CHECK_EQ(w.ecu.stop, CG_STOP_CENTERED);
 }
 
+static void test_ecu_degraded_warns_driver(void)
+{
+    sim_t w;
+    sim_init(&w);
+    sim_run(&w, 500);
+    /* an attacker without the key forges 8 commands: the ECU degrades */
+    uint8_t wrong[16];
+    memset(wrong, 0x5C, sizeof wrong);
+    cg_cmac_key_t k;
+    cg_cmac_init(&k, wrong);
+    cg_cmd_t c = {CG_PHASE_MRM_DECEL, true, CG_EVT_STROKE, 6, true, true};
+    uint8_t p[3], f[8];
+    cg_cmd_pack(&c, p);
+    for (uint32_t i = 1; i <= CG_MAC_FAIL_LIMIT; i++) {
+        cg_frame_seal(&k, CG_ID_CMD, p, w.ecu.rx.fv_last + i, f);
+        ecu_on_frame(&w.ecu, CG_ID_CMD, f, w.now);
+    }
+    cg_cmac_free(&k);
+    CHECK(w.ecu.degraded);
+    uint8_t before = w.prompts_played;
+    sim_run(&w, 400);
+    CHECK(saw("ECU reports SECURITY-DEGRADED -> driver warned"));
+    CHECK(w.prompts_played > before); /* security prompt */
+    CHECK_EQ(w.ecu.phase, CG_PHASE_IDLE);
+}
+
 static void test_enrol_and_status(void)
 {
     sim_t w;
@@ -423,5 +449,6 @@ void test_sdm_logic(void)
     test_pi_missing();
     test_collapse_rule();
     test_mrm_cancel_and_link_loss();
+    test_ecu_degraded_warns_driver();
     test_enrol_and_status();
 }
