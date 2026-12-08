@@ -1,0 +1,16 @@
+# build outputs
+build/
+.pio/
+__pycache__/
+*.pyc
+.pytest_cache/
+*.egg-info/
+# secrets and generated keys (never commit)
+firmware/secrets/cg_master_key.h
+keys/
+*.pem
+# runtime data (see logs/README.md and results/README.md)
+logs/*
+!logs/README.md
+pi/outbox/
+firmware/sdm/data/prompts/*.raw
