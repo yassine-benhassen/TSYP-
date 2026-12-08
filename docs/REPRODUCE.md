@@ -1,0 +1,210 @@
+# Reproduce
+
+Exact commands, in order. Machines: a **laptop** (development, flashing, simulated PSAP),
+the **Raspberry Pi 5** (Raspberry Pi OS Bookworm, Python 3.11), the two **ESP32-S3**
+boards. Run commands from the repository root unless stated otherwise.
+
+## 1. Laptop: build and test (no hardware needed)
+
+```bash
+sudo apt install -y build-essential cmake libmbedtls-dev espeak-ng python3.11-venv
+```
+
+```bash
+python3.11 -m venv .venv && . .venv/bin/activate
+```
+
+```bash
+pip install -r requirements-lock.txt && pip install -e .
+```
+
+```bash
+cmake -S . -B build -DCMAKE_BUILD_TYPE=Release && cmake --build build -j
+```
+
+```bash
+ctest --test-dir build --output-on-failure
+```
+
+```bash
+pytest -q
+```
+
+```bash
+python -m tools.analytical
+```
+
+## 2. Keys (once, on the laptop)
+
+```bash
+python tools/make_master_key.py
+```
+
+```bash
+python -m psap.keygen --host <laptop-IP> --pseudonyms 20
+```
+
+Copy `keys/vehicle/` to the same path in the Pi's checkout. `keys/psap/` and
+`keys/authority/` stay on the laptop; `firmware/secrets/cg_master_key.h` stays on the
+laptop (it is compiled into both boards and must never be on the Pi). None of these files
+is committed.
+
+## 3. Flash the boards (laptop, PlatformIO)
+
+```bash
+pip install platformio==6.2.0
+```
+
+Prompts (English; use `--lang fr`, or `--lang ar-tn --wav-dir <recordings>`; set
+`PROMPT_LANG` in `firmware/sdm/include/sdm_config.h` to match):
+
+```bash
+python tools/make_prompts.py --lang en
+```
+
+Sensor ESP32-S3 (SDM), USB connected:
+
+```bash
+cd firmware/sdm && pio run -t upload && pio run -t uploadfs && cd ../..
+```
+
+Car ESP32-S3 (unplug the buck 5 V while USB is connected):
+
+```bash
+cd firmware/car-ecu && pio run -t upload && cd ../..
+```
+
+Component tests (flash, open the monitor, follow the instructions, then re-flash the
+real firmware):
+
+```bash
+cd firmware/tests/sdm_components && pio run -t upload && pio device monitor -b 115200; cd ../../..
+```
+
+```bash
+cd firmware/tests/car_components && pio run -t upload && pio device monitor -b 115200; cd ../../..
+```
+
+## 4. Raspberry Pi 5
+
+```bash
+echo "dtoverlay=mcp2515-can0,oscillator=8000000,interrupt=25" | sudo tee -a /boot/firmware/config.txt && sudo reboot
+```
+
+```bash
+sudo apt install -y can-utils python3-picamera2 cmake libmbedtls-dev
+```
+
+```bash
+python3 -m venv --system-site-packages .venv && . .venv/bin/activate
+```
+
+```bash
+pip install -r requirements-lock.txt && pip install -e .
+```
+
+```bash
+cmake -S . -B build && cmake --build build -j --target cgproto
+```
+
+```bash
+attacker/can_mode.sh listen
+```
+
+```bash
+candump can0
+```
+
+(`--system-site-packages` makes the apt `picamera2` visible; MediaPipe and OpenCV come
+from the lock file on aarch64.) Edit `pi/config.yaml`: `serial.port`,
+`telematics.psap_url` (`https://<laptop-IP>:8443/emergency`), `steering` axes,
+`telematics.location`.
+
+## 5. Run the system
+
+Laptop, simulated PSAP (open `https://<laptop-IP>:8443/` and accept the demo CA):
+
+```bash
+python -m psap.receiver --port 8443
+```
+
+Laptop, car log (car USB connected or through a USB extension; type `OVERRIDE` to
+simulate a driver override):
+
+```bash
+python -m tools.serial_capture --port /dev/ttyACM0 --name ecu
+```
+
+Pi, speech enrolment (once per driver, in s0):
+
+```bash
+python -m pi enrol --n 3
+```
+
+Pi, live operation (dashboard window; `q` to quit):
+
+```bash
+python -m pi run
+```
+
+## 6. Record a normal drive and replay hypoglycemia
+
+A team member drives the bench wheel normally for at least 10 minutes (consented):
+
+```bash
+python -m pi run --record
+```
+
+False-alarm check on the unchanged recording, then the hypoglycemia replay at 10x with
+the live SDM (prompts and squeeze in real time):
+
+```bash
+python -m pi replay --session logs/session_<stamp>.jsonl.gz --no-inject --speed 10
+```
+
+```bash
+python -m pi replay --session logs/session_<stamp>.jsonl.gz --speed 10 --to-sdm
+```
+
+## 7. Security campaign (real bus)
+
+SDM and car running, car log captured (step 5), then on the Pi:
+
+```bash
+N=200 attacker/run_campaign.sh
+```
+
+Single attacks for the video:
+
+```bash
+attacker/can_mode.sh attack
+```
+
+```bash
+python -m attacker.forge --attack wrong-key --n 10
+```
+
+```bash
+python -m attacker.forge --attack flood --seconds 3
+```
+
+```bash
+attacker/can_mode.sh listen
+```
+
+## 8. Results
+
+Fill `logs/trials.csv` (one row per trial, see `logs/README.md`), copy the Pi's
+`logs/run_*.log` to the laptop's `logs/`, then:
+
+```bash
+python -m tools.logs_to_results all
+```
+
+```bash
+python -m tools.figures
+```
+
+```bash
+python -m tools.ci_binomial 9 10
+```

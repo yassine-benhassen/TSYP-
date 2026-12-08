@@ -1,0 +1,68 @@
+name: CI
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  native-c:
+    name: Native C tests (protocol, SDM and ECU logic)
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install mbedTLS
+        run: sudo apt-get update && sudo apt-get install -y libmbedtls-dev
+      - name: Build
+        run: cmake -S . -B build -DCMAKE_BUILD_TYPE=Release && cmake --build build -j
+      - name: Test
+        run: ctest --test-dir build --output-on-failure
+
+  python:
+    name: pytest (Python 3.11, pinned)
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Install mbedTLS and build the protocol library
+        run: |
+          sudo apt-get update && sudo apt-get install -y libmbedtls-dev
+          cmake -S . -B build -DCMAKE_BUILD_TYPE=Release && cmake --build build -j --target cgproto
+      - name: Install pinned dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements-lock.txt
+          pip install -e .
+      - name: pytest
+        run: pytest -q
+      - name: Analytical values
+        run: python -m tools.analytical
+      - name: No generated files committed
+        run: |
+          if git ls-files | grep -E '(__pycache__|\.pyc$|(^|/)\.pio/|^build/|\.egg-info|cg_master_key\.h$|\.pem$)'; then
+            echo "generated or secret files are tracked"; exit 1
+          fi
+
+  firmware:
+    name: PlatformIO build (${{ matrix.project }})
+    runs-on: ubuntu-24.04
+    strategy:
+      fail-fast: false
+      matrix:
+        project: [firmware/sdm, firmware/car-ecu, firmware/tests/sdm_components, firmware/tests/car_components]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - uses: actions/cache@v4
+        with:
+          path: ~/.platformio
+          key: pio-${{ runner.os }}-${{ hashFiles('firmware/**/platformio.ini') }}
+      - name: Install PlatformIO
+        run: pip install platformio==6.2.0
+      - name: Throwaway CAN master key (CI only, never flashed)
+        run: python tools/make_master_key.py
+      - name: Build
+        run: pio run -d ${{ matrix.project }}

@@ -1,0 +1,8 @@
+{
+  "name": "sdm-hw",
+  "version": "1.0.0",
+  "description": "SDM sensor and audio drivers (needs sdm_config.h on the include path)",
+  "license": "MIT",
+  "frameworks": "arduino",
+  "platforms": "espressif32"
+}

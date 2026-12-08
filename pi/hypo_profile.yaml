@@ -1,0 +1,15 @@
+# Literature-derived effects injected into a recorded NORMAL drive to replay progressive
+# hypoglycemia (Phase 2 "replayed" scenario). Design values, not patient data: they test
+# the logic and its robustness, not clinical sensitivity. Sources are the Phase 1 paper's
+# references; amplitudes are chosen inside the ranges those studies report.
+onset_s: 180          # effects start this long after the start of the recording
+ramp_s: 300           # linear ramp to full effect
+heart_rate_bpm: 10    # sustained-hypoglycemia heart-rate rise (Koivikko 2005, ref [29]); detector needs >= +5
+gsr_rise: 0.40        # tonic skin-conductance level +40 % (sweating preserved, Kerr 1990, ref [14])
+tremor_g: 0.03        # added 8 Hz acceleration amplitude at the wheel (Jahromi 2023, ref [30])
+tremor_hz: 8.0
+steering_deg: 6.0     # added low-frequency steering corrections (Cox 2000, ref [2])
+steering_hz: [0.2, 0.5]
+perclos: 0.15         # eye closure fraction reached at full effect (Lehmann 2024, ref [1]; threshold 0.08)
+closure_s: [0.5, 1.5] # duration of injected eye closures
+seed: 7

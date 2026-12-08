@@ -1,0 +1,8 @@
+{
+  "name": "cg-board",
+  "version": "1.0.0",
+  "description": "CabinGuard board glue shared by the SDM and car ECU firmwares: MCP2515 CAN, RNG, log lines (needs cabinguard-protocol and autowp-mcp2515 in lib_deps)",
+  "license": "MIT",
+  "frameworks": "arduino",
+  "platforms": "espressif32"
+}

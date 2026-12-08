@@ -1,0 +1,13 @@
+{
+  "name": "cabinguard-protocol",
+  "version": "1.0.0",
+  "description": "CabinGuard-ADI CAN security protocol and SDM-Pi host link (portable C99)",
+  "license": "MIT",
+  "frameworks": "*",
+  "platforms": "*",
+  "build": {
+    "srcDir": "src",
+    "includeDir": "include",
+    "flags": ["-std=gnu99", "-Wall", "-Wextra"]
+  }
+}
