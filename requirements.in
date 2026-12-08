@@ -1,0 +1,12 @@
+# Direct dependencies; requirements-lock.txt pins the full set:
+#   uv pip compile requirements.in --universal --python-version 3.11 -o requirements-lock.txt
+numpy<2                 # mediapipe 0.10.x needs numpy 1.x
+scipy
+cryptography
+pyserial
+python-can
+PyYAML
+matplotlib
+cantools
+pytest
+mediapipe==0.10.18 ; platform_machine == "aarch64"   # Raspberry Pi 5 only (brings OpenCV)

@@ -1,0 +1,24 @@
+[build-system]
+requires = ["setuptools>=69"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "cabinguard-adi"
+version = "2.0.0"
+description = "CabinGuard-ADI: driver hypoglycemia and stroke detection with an authenticated, fail-safe vehicle response (TSYP14)"
+readme = "README.md"
+license = { text = "MIT" }
+requires-python = ">=3.11"
+# Exact versions: requirements-lock.txt (install it first, then `pip install -e .`).
+
+[tool.setuptools]
+packages = ["cgproto", "pi", "psap", "attacker", "tools"]
+
+[tool.setuptools.package-dir]
+cgproto = "protocol/python/cgproto"
+
+[tool.setuptools.package-data]
+pi = ["*.yaml"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
