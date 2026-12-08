@@ -305,6 +305,7 @@ static void test_lease_and_commit(void)
     run(&e, NULL, CG_PHASE_VERIFY, &in, &now, 20, &out);
     CHECK_EQ(e.phase, CG_PHASE_IDLE);
     CHECK(saw("lease expired -> driver control"));
+    CHECK(saw("last command 320 ms before"));
 
     /* after commit: SDM silent, the stop still completes */
     reset(&e, &s, &now);

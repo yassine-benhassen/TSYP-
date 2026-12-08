@@ -1,7 +1,8 @@
 """Run log (always on, no raw biometrics) and optional signal recording (consented drives).
 
-Run log lines: "<seconds since start> <source> <text>", sources SDM, PI, TEL, CAN.
-tools/logs_to_results.py parses these files.
+Run log lines: "<unix time> <seconds since start> <source> <text>", sources SDM, PI, TEL.
+The unix time lets tools/logs_to_results.py line the Pi log up with the car log captured
+on the laptop (keep both clocks NTP-synchronised).
 """
 
 from __future__ import annotations
@@ -29,11 +30,11 @@ class RunLog:
 
     def write(self, source: str, text: str) -> None:
         """Append one line."""
-        line = f"{time.monotonic() - self._t0:.3f} {source} {text}"
+        line = f"{time.time():.3f} {time.monotonic() - self._t0:.3f} {source} {text}"
         with self._lock:
             self._f.write(line + "\n")
             self._f.flush()
-            self.tail = (self.tail + [line])[-10:]
+            self.tail = (self.tail + [line.split(" ", 1)[1]])[-10:]
 
     def close(self) -> None:
         """Close the file."""

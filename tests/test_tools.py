@@ -1,0 +1,81 @@
+"""Result tools: exact intervals, analytical values, and log parsing on fixture logs."""
+
+from __future__ import annotations
+
+import json
+from pathlib import Path
+
+import pytest
+
+from tools import analytical, logs_to_results
+from tools.ci_binomial import clopper_pearson, poisson_rate
+
+
+def test_clopper_pearson_known_values() -> None:
+    lo, hi = clopper_pearson(0, 10)
+    assert lo == 0.0 and abs(hi - 0.3085) < 1e-4
+    lo, hi = clopper_pearson(9, 10)
+    assert abs(lo - 0.5550) < 1e-4 and abs(hi - 0.9975) < 1e-4
+    with pytest.raises(ValueError):
+        clopper_pearson(3, 2)
+
+
+def test_poisson_rate() -> None:
+    r, lo, hi = poisson_rate(0, 1.0)
+    assert r == 0 and lo == 0 and abs(hi - 3.689) < 1e-3
+
+
+def test_analytical_values() -> None:
+    res = analytical.compute()
+    assert analytical.worst_case_frame_bits() == 135
+    assert abs(res["forgery"]["p_per_cycle_bound"] - 8 * 2 ** -32) < 1e-20
+    assert res["bus_load"]["safety_frames_per_s"] == 31
+    assert abs(res["bus_load"]["safety_load_percent"] - 0.837) < 0.001
+    assert abs(res["stop"]["time_s"] - 13.89) < 0.01
+
+
+@pytest.fixture()
+def logdir(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
+    logs = tmp_path / "logs"
+    logs.mkdir()
+    monkeypatch.setattr(logs_to_results, "LOGS", logs)
+    monkeypatch.setattr(logs_to_results, "RESULTS", tmp_path / "results")
+    monkeypatch.setattr(logs_to_results, "REPO", tmp_path)
+    return logs
+
+
+def test_security_from_fixture_logs(logdir: Path) -> None:
+    t0 = 1_800_000_000.0
+    with open(logdir / "attack_x_wrong-key.jsonl", "w") as f:
+        for i in range(10):
+            f.write(json.dumps({"t": t0 + i * 0.02, "attack": "wrong-key", "id": 161, "data": "00" * 8}) + "\n")
+    lines = [f"{t0 + i * 0.02 + 0.001:.3f} 12.{i:03d} REJECTED MAC fail" for i in range(10)]
+    lines.insert(8, f"{t0 + 0.16:.3f} 12.160 SECURITY-DEGRADED: 8 MAC failures, no new actuation, hazards on")
+    (logdir / "ecu_x.log").write_text("\n".join(lines) + "\n")
+    res = logs_to_results.security()
+    row = res["attacks"][0]
+    assert row["frames_sent"] == 10 and row["rejected_total"] == 10 and row["degraded"]
+    assert row["accepted_upper_bound"] == 0 and res["acceptance_all"]["k"] == 0
+
+
+def test_detection_from_fixture_logs(logdir: Path) -> None:
+    run = logdir / "run_a.log"
+    run.write_text("\n".join([
+        "1800000000.000 0.000 PI start mode=LIVE",
+        "1800000010.000 10.000 PI proposal s3 S conf=0.93 reason=face droop onset=6.0 t=10.0",
+        "1800000010.000 10.000 PI latency onset->proposal s3 4.00 s",
+        "1800000010.200 10.200 PI sdm state s3 event S",
+        "1800000030.000 30.000 PI sdm state s6 event S",
+        "1800000030.000 30.000 PI latency onset->s6 24.00 s",
+    ]) + "\n")
+    (logdir / "trials.csv").write_text("trial,scenario,truth,run_log,minutes,notes\n1,live-stroke,S,logs/run_a.log,1,\n")
+    res = logs_to_results.detection()
+    assert res["sensitivity"]["S"]["k"] == 1
+    assert res["latency"]["S onset->s3"]["median_s"] == 4.0
+    assert res["confusion"] == {"S->S": 1}
+
+
+def test_todo_without_logs(logdir: Path) -> None:
+    assert "TODO" in logs_to_results.security()["status"]
+    assert "TODO" in logs_to_results.detection()["status"]
+    assert "TODO" in logs_to_results.vehicle()["status"]

@@ -320,11 +320,15 @@ static void link_supervision(ecu_t *e, uint32_t now)
         return;
     }
     switch (cg_on_link_loss(e->phase)) {
-    case CG_LOSS_DRIVER_CONTROL:
+    case CG_LOSS_DRIVER_CONTROL: {
+        char ago[24];
         e->faults |= CG_FAULT_LEASE;
         LOG(e, "lease expired -> driver control");
+        snprintf(ago, sizeof ago, "%lu", (unsigned long)(now - e->lease.t_renew));
+        logf_(e, "last command %s ms before", ago);
         set_phase(e, CG_PHASE_IDLE, now);
         break;
+    }
     case CG_LOSS_COMPLETE_STOP:
         if (!e->lease_logged) {
             LOG(e, "lease expired after commit -> stop completes");

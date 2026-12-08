@@ -22,9 +22,11 @@ NAMES = {
     ID_KEYX_SDM: "CG_KEYX_SDM",
     ID_KEYX_ECU: "CG_KEYX_ECU",
 }
+# Mirrors of protocol/include/cg_config.h (tests/test_protocol.py checks they match).
 LEASE_MS = 300
 FRESH_WINDOW = 16
 MAC_FAIL_LIMIT = 8
+FRAME_RATES_HZ = {ID_CMD: 10, ID_DETECT: 10, ID_SYNC: 1, ID_ECU_STATUS: 10}
 
 
 class Phase(IntEnum):
@@ -269,3 +271,49 @@ def phase_allowed(cur: Phase, cmd: Phase) -> bool:
 def phase_name(p: int) -> str:
     """Phase name as used in logs."""
     return lib.cg_phase_name(int(p)).decode()
+
+
+def phase_committed(p: Phase) -> bool:
+    """Deceleration has started (MRM_DECEL, POSITIONING, STANDSTILL)."""
+    return bool(lib.cg_phase_committed(int(p)))
+
+
+def s6_gate(have_detect: bool, state: int, age_ms: int) -> bool:
+    """Deceleration only on an authenticated CG_DETECT(s6) at most 300 ms old."""
+    return bool(lib.cg_s6_gate(have_detect, state, age_ms))
+
+
+class LossAction(IntEnum):
+    """What the ECU does when the lease expires or the SDM stream is lost."""
+
+    NONE = 0
+    DRIVER_CONTROL = 1
+    COMPLETE_STOP = 2
+
+
+def on_link_loss(current: Phase) -> LossAction:
+    """Commit rule: before deceleration -> driver control; after -> complete the stop."""
+    return LossAction(lib.cg_on_link_loss(int(current)))
+
+
+class _LeaseState(C.Structure):
+    _fields_ = [("t_renew", C.c_uint32), ("valid", C.c_bool)]
+
+
+class Lease:
+    """The 300 ms command lease (wraps cg_lease_t)."""
+
+    def __init__(self) -> None:
+        self._s = _LeaseState()
+
+    def renew(self, now_ms: int) -> None:
+        """An accepted command renews the lease."""
+        lib.cg_lease_renew(C.byref(self._s), now_ms)
+
+    def drop(self) -> None:
+        """Invalidate the lease."""
+        lib.cg_lease_drop(C.byref(self._s))
+
+    def expired(self, now_ms: int) -> bool:
+        """True when no command renewed the lease for more than 300 ms."""
+        return bool(lib.cg_lease_expired(C.byref(self._s), now_ms))
