@@ -284,7 +284,12 @@ static void positioning(ecu_t *e, const ecu_in_t *in, ecu_out_t *out)
         to_standstill(e, CG_STOP_SHOULDER, now, "curb line reached -> stop on shoulder");
         return;
     }
-    if (in->side_cm >= 0 && in->side_cm < (int16_t)e->cfg.shoulder_clear_cm) {
+    if (in->side_cm < 0) {
+        e->faults |= CG_FAULT_PERCEPTION;
+        to_standstill(e, CG_STOP_RIGHT_EDGE, now, "shoulder sensor fault during move -> stop");
+        return;
+    }
+    if (in->side_cm < (int16_t)e->cfg.shoulder_clear_cm) {
         to_standstill(e, CG_STOP_RIGHT_EDGE, now, "shoulder occupied during move -> stop");
         return;
     }

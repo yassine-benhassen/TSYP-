@@ -13,4 +13,4 @@ keys/
 logs/*
 !logs/README.md
 pi/outbox/
-firmware/sdm/data/prompts/*.raw
+firmware/sdm/data/prompts/

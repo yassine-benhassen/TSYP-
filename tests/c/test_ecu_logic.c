@@ -253,6 +253,18 @@ static void test_shoulder_occupied_and_fault(void)
     CHECK_EQ(e.phase, CG_PHASE_STANDSTILL);
     CHECK_EQ(e.stop, CG_STOP_CENTERED);
     CHECK(saw("shoulder sensor fault -> stop in lane"));
+
+    /* fault while already moving to the shoulder: stop at once */
+    reset(&e, &s, &now);
+    enter_mrm(&e, &s, &now);
+    in.side_cm = 100;
+    run(&e, &s, CG_PHASE_MRM_DECEL, &in, &now, 2600, &out);
+    CHECK_EQ(e.pos, POS_SHIFT);
+    in.side_cm = -1;
+    run(&e, &s, CG_PHASE_POSITIONING, &in, &now, 40, &out);
+    CHECK_EQ(e.phase, CG_PHASE_STANDSTILL);
+    CHECK_EQ(e.stop, CG_STOP_RIGHT_EDGE);
+    CHECK(saw("shoulder sensor fault during move -> stop"));
 }
 
 static void test_gates_and_phase_rule(void)
