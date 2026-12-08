@@ -1,0 +1,86 @@
+# CabinGuard-ADI Raspberry Pi configuration. Thresholds marked "design" are starting
+# values to tune in Phase 2, not clinical or regulatory cut-offs.
+
+serial:
+  port: /dev/ttyACM0          # sensor ESP32-S3 (SDM) USB CDC
+camera:
+  enabled: true
+  width: 640
+  height: 480
+  fps: 30
+  mirror: false               # true if the image shows the driver's right on the image right
+can:
+  enabled: true
+  channel: can0               # MCP2515 #3, listen-only in normal operation
+steering:
+  column_axis: z              # MPU-6050 gyro axis along the steering column
+  plane_axes: [x, y]          # accelerometer axes in the wheel plane (gravity angle)
+  complementary_alpha: 0.98
+baseline:
+  learn_s: 120                # personal baseline learned at the start of each drive, then frozen
+  sigma_min:                  # floor of the robust scale (Eq. 1)
+    hr_bpm: 2.0
+    gsr: 30.0
+    tremor: 0.1
+    reversal: 1.0
+    gap: 0.01
+signs:                        # Table I starting thresholds (design values)
+  face_gap_iod: 0.05          # mouth-corner gap rise, in inter-ocular distances
+  face_z: 3.0
+  face_hold_s: 3.0
+  grip_drop_fraction: 0.5     # grip drop >= 50 % of the personal baseline (incl. hand off the wheel)
+  arm_hold_s: 2.0
+  gaze_deg: 20.0
+  gaze_hold_s: 5.0
+  steer_z: 3.0
+  steer_window_s: 60
+  reversal_deg: 2.0           # minimum steering reversal (gap size)
+  perclos: 0.08
+  perclos_window_s: 180
+  ear_closed: 0.20            # eye aspect ratio below this = closed
+  hr_z: 2.0
+  hr_delta_bpm: 5.0
+  hr_hold_s: 120
+  hr_valid_s: 60
+  gsr_z: 3.0
+  gsr_hold_s: 120
+  tremor_z: 3.0
+  tremor_hold_s: 60
+  collapse_eyes_s: 2.0
+  collapse_head_deg: 25.0
+  collapse_head_s: 2.0
+proposer:
+  watch_autonomic_s: 120      # two autonomic signs this long -> s1 (silent watch)
+  advisory_s: 60              # steering + eye sign this long -> s2
+  verify_extra_s: 120         # then this much more + a corroborator -> s3
+  no_recovery_s: 30
+  clear_s: 30                 # no sign this long -> s0
+fusion:                       # literature-parameterised, NOT trained (see docs/ASSUMPTIONS.md)
+  temperature: 1.0
+  bias: {N: 2.0, H: 0.0, S: 0.0, F: 0.0}
+  weights:
+    H: {steer: 1.6, eye: 1.0, hr_up: 1.2, gsr: 1.2, tremor: 1.0, face: -1.0, arm: -0.5}
+    S: {face: 3.2, arm: 1.6, gaze: 1.2, steer: 0.3, hr_up: 0.0}
+    F: {eye: 1.6, hr_down: 1.4, steer: 0.6, gsr: -0.8}
+speech:
+  sample_rate: 8000
+  articulation_ratio: 0.70    # below 70 % of the enrolled rate -> FAIL
+  dtw_z: 3.0
+  min_enrolments: 3
+  profile: profiles/driver.bin   # AES-GCM encrypted features, no audio
+  profile_key: keys/profile.key
+telematics:
+  psap_url: https://127.0.0.1:8443/emergency
+  tls_ca: keys/vehicle/tls_ca.pem
+  psap_public_key: keys/vehicle/psap_pub.pem
+  pseudonyms: keys/vehicle/pseudonyms
+  outbox: pi/outbox
+  retry_s: 5
+  location: [36.8065, 10.1815]   # fixed demo coordinate (configurable)
+dashboard:
+  enabled: true
+  width: 1280
+  height: 720
+logs:
+  dir: logs
+  record_signals: false       # true only for consenting test drives (see SAFETY_AND_LIMITATIONS)
