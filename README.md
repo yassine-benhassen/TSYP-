@@ -97,7 +97,8 @@ Car ECU (USB serial): `session key confirmed`, `REJECTED stale counter`,
 `s6 -> MRM: hazards on, decelerating`, `shoulder clear -> right indicator, moving to shoulder`,
 `curb line reached -> stop on shoulder`, `shoulder occupied -> stop in lane`,
 `shoulder sensor fault -> stop in lane`, `lease expired -> driver control`,
-`lease expired after commit -> stop completes`, `driver override -> driver control, hazards on`.
+`lease expired after commit -> stop completes`, `driver override -> driver control, hazards on`,
+`restarted by watchdog` (both boards, after a firmware hang).
 SDM (forwarded to the Pi run log): `state s3 event S`, `attempt 1: squeeze PASS speech PASS AI 4 weak left`,
 `stroke confirmed: one-sided weakness on both attempts`, `s6 EMERGENCY -> MRM requested`,
 `Pi link missing -> no escalation`, `emergency gate blocked (p=..)`.

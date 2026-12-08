@@ -37,6 +37,8 @@ and is not meant to identify or restrict people with a medical history.
 | Shoulder sensor fault / shoulder occupied > 5 s | stop centred in the lane | `tests/c` |
 | Sensor fault during the move to the shoulder | stop where it is | `tests/c` |
 | PSAP unreachable | message kept and retried (store and forward) | `tests/test_psap_telematics.py` |
+| SDM firmware hangs (loop stops) | task watchdog resets it after 1 s (`restarted by watchdog`); meanwhile its silence expires the lease: driver control before the commit, stop completed after it; on boot a new session key is negotiated | firmware (hardware test pending) |
+| Car ECU firmware hangs | task watchdog resets it after 1 s; it boots with the motors off, phase DRIVE, no session (HELLO -> new key exchange) | firmware (hardware test pending) |
 | Camera covered / no face | camera signs unavailable; stroke cannot escalate from the camera | `pi/detector.py` (availability) |
 
 ## Known limitations
@@ -56,6 +58,10 @@ and is not meant to identify or restrict people with a medical history.
 - **Clocks and counters.** The SDM's counter restarts at 0 with each new session key; a
   key exchange is triggered at every boot, so counters never wrap in practice
   (`CG_RX_REKEY` guards the 2^32 limit).
+- **Car ECU reset during a manoeuvre.** A watchdog reset of the car ECU stops the
+  motors where the car is (it boots with them off) but also turns the hazards off and
+  forgets the manoeuvre; a production ECU would keep the manoeuvre state in a
+  non-volatile record and resume the warnings after a reset.
 - **CAN availability.** A flood of high-priority frames (0x000) blocks the bus; the system
   then degrades to driver control before the commit (by design) but cannot prevent the
   denial of service.

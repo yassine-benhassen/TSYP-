@@ -5,6 +5,8 @@
 #include "cg_board.h"
 
 #include <bootloader_random.h>
+#include <esp_system.h>
+#include <esp_task_wdt.h>
 #include <esp_random.h>
 
 #include "cg_cmac.h"
@@ -103,6 +105,21 @@ void cgb_random(uint8_t *out, size_t n)
         out += k;
         n -= k;
     }
+}
+
+bool cgb_watchdog_begin(uint32_t timeout_s)
+{
+    /* The SDK starts the task watchdog for the idle task; reconfigure it to timeout_s
+       with a reset (panic) on expiry and add the loop task to the watched tasks. */
+    esp_task_wdt_init(timeout_s, true);
+    esp_task_wdt_add(nullptr);
+    esp_reset_reason_t r = esp_reset_reason();
+    return r == ESP_RST_TASK_WDT || r == ESP_RST_INT_WDT || r == ESP_RST_WDT;
+}
+
+void cgb_watchdog_feed()
+{
+    esp_task_wdt_reset();
 }
 
 void cgb_log(void *ctx, const char *line)

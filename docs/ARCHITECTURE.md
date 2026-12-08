@@ -111,5 +111,6 @@ SDM issues vehicle commands, and the vehicle decides where to stop.
 | CG_SYNC | 1 Hz | SDM |
 | Lease | 300 ms (checked every 20 ms control step: expiry seen at 300-320 ms) | ECU |
 | Pi link timeout | 500 ms | SDM |
+| Task watchdog | 1 s (`WATCHDOG_S`), resets a board whose loop stops | SDM, ECU |
 | Verification | 2 x (prompt about 3.5 s + 4 s window + up to 1.5 s for the speech verdict) | SDM |
 | Stroke: onset -> s3 proposal | face sign held 3 s, evaluated each second | Pi |
