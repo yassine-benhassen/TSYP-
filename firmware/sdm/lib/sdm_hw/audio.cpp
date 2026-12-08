@@ -8,7 +8,7 @@
 #include <driver/i2s.h>
 #include <math.h>
 
-#include "config.h"
+#include "sdm_config.h"
 
 #define SPK_PORT I2S_NUM_0
 #define MIC_PORT I2S_NUM_1

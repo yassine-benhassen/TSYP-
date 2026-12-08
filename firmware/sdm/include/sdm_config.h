@@ -1,5 +1,5 @@
 /**
- * @file config.h
+ * @file sdm_config.h
  * @brief SDM (sensor ESP32-S3 on the steering wheel): every pin and tuning value.
  *
  * Pins follow docs/WIRING.md, page 1 of the wiring diagrams (source of truth).

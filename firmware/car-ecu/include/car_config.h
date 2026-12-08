@@ -1,5 +1,5 @@
 /**
- * @file config.h
+ * @file car_config.h
  * @brief Car ECU (car ESP32-S3): every pin and tuning value in one place.
  *
  * Pins follow docs/WIRING.md, page 2 of the wiring diagrams (source of truth).

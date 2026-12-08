@@ -36,7 +36,7 @@ typedef enum {
     SDM_PROMPT_SECURITY = 5          /**< "Safety system fault. Please stop safely." */
 } sdm_prompt_t;
 
-/** Tuning values (config.h on the board). */
+/** Tuning values (sdm_config.h on the board). */
 typedef struct {
     uint8_t gate_verify_pct;      /**< 70 */
     uint8_t gate_emergency_pct;   /**< 90 */

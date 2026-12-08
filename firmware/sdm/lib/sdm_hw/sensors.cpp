@@ -6,7 +6,7 @@
 
 #include <Wire.h>
 
-#include "config.h"
+#include "sdm_config.h"
 
 static const uint8_t k_channels[3] = {ADS_CH_GSR, ADS_CH_FSR_L, ADS_CH_FSR_R};
 static uint8_t g_ads_idx;

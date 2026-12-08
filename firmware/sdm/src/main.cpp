@@ -12,7 +12,7 @@
 #include "cabinguard.h"
 #include "cg_board.h"
 #include "cg_master_key.h"
-#include "config.h"
+#include "sdm_config.h"
 #include "sdm_logic.h"
 #include "sensors.h"
 

@@ -24,7 +24,7 @@
 extern "C" {
 #endif
 
-/** Tuning values (filled from config.h on the board, from the tests natively). */
+/** Tuning values (filled from car_config.h on the board, from the tests natively). */
 typedef struct {
     uint8_t cruise_pwm;          /**< speed the car stands in for at s6 (0..255) */
     uint16_t spinup_ms;          /**< time to reach cruise_pwm from rest */
