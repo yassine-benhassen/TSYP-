@@ -69,3 +69,6 @@
 #define SQZ_REL_DELTA_PCT 25
 #define AI_THRESHOLD_PCT 50     // asymmetry index < 0.5 = one-sided weakness
 #define PULLOVER_PERMITTED true
+
+// ---- watchdog: loop() must run at least once per WATCHDOG_S or the chip resets
+#define WATCHDOG_S 1

@@ -85,6 +85,23 @@ cd firmware/tests/sdm_components && pio run -t upload && pio device monitor -b 1
 cd firmware/tests/car_components && pio run -t upload && pio device monitor -b 115200; cd ../../..
 ```
 
+### Alternative: Arduino IDE
+
+The PlatformIO projects are the source. To flash with the Arduino IDE instead, export
+flat sketch folders (written to `arduino/`, not committed):
+
+```bash
+python tools/export_arduino.py
+```
+
+In Arduino IDE 2: Boards Manager -> **esp32 by Espressif Systems version 2.0.17**;
+Library Manager -> **mcp2515 by autowp 1.2.1**; open `arduino/cabinguard_sdm/cabinguard_sdm.ino`;
+Tools -> Board **ESP32S3 Dev Module**, USB CDC On Boot **Enabled**, port of the board;
+Upload. Same for `cabinguard_car_ecu`, `cabinguard_sdm_components`, `cabinguard_car_components`.
+SDM prompts: install the **arduino-littlefs-upload** plugin, then with the SDM sketch
+open press Ctrl+Shift+P -> "Upload LittleFS to Pico/ESP8266/ESP32" (it uploads the
+sketch's `data/` folder). Re-export after every change in `firmware/`.
+
 ## 4. Raspberry Pi 5
 
 ```bash

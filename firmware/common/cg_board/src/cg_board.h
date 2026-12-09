@@ -27,5 +27,15 @@ void cgb_random(uint8_t *out, size_t n);
 /** Seed the generator from the hardware RNG; call once in setup() before any ADC use. */
 void cgb_random_begin();
 
+/**
+ * Subscribe the Arduino loop task to the ESP32 task watchdog: if loop() does not call
+ * cgb_watchdog_feed() for timeout_s seconds, the chip resets. Returns true if the
+ * previous reset was caused by the watchdog.
+ */
+bool cgb_watchdog_begin(uint32_t timeout_s);
+
+/** Tell the watchdog the loop is alive (call once per loop()). */
+void cgb_watchdog_feed();
+
 /** Print one log line as "sss.mmm text" on USB serial (signature fits the logic callbacks). */
 void cgb_log(void *ctx, const char *line);

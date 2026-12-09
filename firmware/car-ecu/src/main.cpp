@@ -44,6 +44,7 @@ static void serial_input()
 void setup()
 {
     Serial.begin(SERIAL_BAUD);
+    bool wdt_reset = cgb_watchdog_begin(WATCHDOG_S);
     cgb_random_begin();
     car_hw_begin();
     pinMode(PIN_CAN_INT, INPUT);
@@ -63,12 +64,16 @@ void setup()
     };
     static const uint8_t km[16] = CG_MASTER_KEY_BYTES;
     ecu_init(&g_ecu, &cfg, km, cgb_log, nullptr, cgb_random, millis());
+    if (wdt_reset) {
+        cgb_log(nullptr, "restarted by watchdog");
+    }
 }
 
 void loop()
 {
     static uint32_t t_ctrl;
     uint32_t now = millis();
+    cgb_watchdog_feed();
 
     uint16_t id;
     uint8_t data[8];

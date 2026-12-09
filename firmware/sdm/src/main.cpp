@@ -129,6 +129,7 @@ static void send_sensor_packet()
 void setup()
 {
     Serial.begin(921600); // USB CDC: the baud rate is ignored
+    bool wdt_reset = cgb_watchdog_begin(WATCHDOG_S);
     cgb_random_begin();   // before any ADC use
     cg_hl_dec_init(&g_dec);
     sensors_begin(&g_ads_ok, &g_imu_ok);
@@ -153,6 +154,7 @@ void setup()
     if (!g_imu_ok) hl_log(nullptr, "MPU-6050 not responding");
     if (!g_spk_ok) hl_log(nullptr, "speaker or prompt files missing");
     if (!g_mic_ok) hl_log(nullptr, "microphone not responding");
+    if (wdt_reset) hl_log(nullptr, "restarted by watchdog");
 }
 
 void loop()
@@ -160,6 +162,7 @@ void loop()
     static uint32_t t_ecg, t_ads, t_imu, t_ctrl, t_status;
     uint32_t us = micros();
     uint32_t now = millis();
+    cgb_watchdog_feed();
 
     if (us - t_ecg >= ECG_PERIOD_US) {
         t_ecg += ECG_PERIOD_US;

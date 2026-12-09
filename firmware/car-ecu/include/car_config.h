@@ -69,3 +69,6 @@
 #define HORN_STANDSTILL_MS 30000   // horn time after the stop
 #define BLINK_HALF_MS 400          // hazard/indicator flash
 #define HELLO_MS 500               // ask the SDM for a key exchange while unpaired
+
+// ---- watchdog: loop() must run at least once per WATCHDOG_S or the chip resets
+#define WATCHDOG_S 1
