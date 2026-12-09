@@ -102,6 +102,24 @@ SDM prompts: install the **arduino-littlefs-upload** plugin, then with the SDM s
 open press Ctrl+Shift+P -> "Upload LittleFS to Pico/ESP8266/ESP32" (it uploads the
 sketch's `data/` folder). Re-export after every change in `firmware/`.
 
+### Live view of every sensor
+
+Flash `arduino/cabinguard_sdm_monitor` (or `firmware/tests/sdm_monitor`) on the sensor
+ESP32. It prints every sensor as `ecg:..,lo:..,gsr:..,fsrL:..,...` lines at 250 Hz:
+open the Arduino IDE **Serial Plotter** (115200 baud) for quick graphs, or close it and
+run the dashboard (ECG, grips, GSR, accelerometer, gyroscope, microphone level,
+electrode status):
+
+```bash
+pip install pyserial matplotlib
+```
+
+```bash
+python tools/live_monitor.py --port COM5
+```
+
+(`python tools/live_monitor.py` alone lists the serial ports.)
+
 ## 4. Raspberry Pi 5
 
 ```bash
