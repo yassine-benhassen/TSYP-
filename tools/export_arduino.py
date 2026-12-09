@@ -39,6 +39,11 @@ SKETCHES = {
         "key": False,
         "data": FW / "sdm" / "data",
     },
+    "cabinguard_sdm_monitor": {
+        "dirs": PROTOCOL + BOARD + [FW / "sdm" / "lib" / "sdm_hw", FW / "sdm" / "include",
+                                    FW / "tests" / "sdm_monitor" / "src"],
+        "key": False,
+    },
     "cabinguard_car_components": {
         "dirs": PROTOCOL + BOARD + [FW / "car-ecu" / "lib" / "car_hw", FW / "car-ecu" / "include",
                                     FW / "tests" / "car_components" / "src"],

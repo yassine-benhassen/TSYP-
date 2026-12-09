@@ -79,3 +79,14 @@ def test_todo_without_logs(logdir: Path) -> None:
     assert "TODO" in logs_to_results.security()["status"]
     assert "TODO" in logs_to_results.detection()["status"]
     assert "TODO" in logs_to_results.vehicle()["status"]
+
+
+def test_live_monitor_parser() -> None:
+    from tools.live_monitor import parse_line
+
+    row = parse_line("ecg:2048,lo:0,gsr:12000,fsrL:8000,fsrR:7990,ax:0.010,ay:0.998,az:0.020,"
+                     "gx:0.1,gy:-0.2,gz:5.0,mic:40")
+    assert row is not None and row["ecg"] == 2048 and row["fsrR"] == 7990 and row["gz"] == 5.0
+    assert parse_line("# CabinGuard sensor monitor: ADS1115 ok") is None
+    assert parse_line("ecg:20") is None          # incomplete line
+    assert parse_line("ecg:x,lo:0") is None      # garbage

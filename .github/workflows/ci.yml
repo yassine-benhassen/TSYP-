@@ -55,7 +55,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        project: [firmware/sdm, firmware/car-ecu, firmware/tests/sdm_components, firmware/tests/car_components]
+        project: [firmware/sdm, firmware/car-ecu, firmware/tests/sdm_components, firmware/tests/sdm_monitor, firmware/tests/car_components]
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
