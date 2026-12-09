@@ -17,4 +17,6 @@ firmware/sdm/data/prompts/
 psap/inbox/
 profiles/
 .venv/
-arduino/
+# Arduino IDE sketches are committed (python tools/export_arduino.py); never the key or audio
+arduino/*/cg_master_key.h
+arduino/*/data/
