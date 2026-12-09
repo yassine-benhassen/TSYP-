@@ -39,9 +39,8 @@ SKETCHES = {
         "key": False,
         "data": FW / "sdm" / "data",
     },
-    "cabinguard_sdm_monitor": {
-        "dirs": PROTOCOL + BOARD + [FW / "sdm" / "lib" / "sdm_hw", FW / "sdm" / "include",
-                                    FW / "tests" / "sdm_monitor" / "src"],
+    "cabinguard_sdm_monitor": {  # sensors and microphone only: no CAN, no protocol
+        "dirs": [FW / "sdm" / "lib" / "sdm_hw", FW / "sdm" / "include", FW / "tests" / "sdm_monitor" / "src"],
         "key": False,
     },
     "cabinguard_car_components": {
