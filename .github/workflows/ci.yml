@@ -38,6 +38,11 @@ jobs:
         run: pytest -q
       - name: Analytical values
         run: python -m tools.analytical
+      - name: Arduino sketches match the PlatformIO sources
+        run: |
+          python tools/export_arduino.py
+          git status --porcelain arduino/
+          test -z "$(git status --porcelain arduino/)"
       - name: No generated files committed
         run: |
           if git ls-files | grep -E '(__pycache__|\.pyc$|(^|/)\.pio/|^build/|\.egg-info|cg_master_key\.h$|\.pem$)'; then
