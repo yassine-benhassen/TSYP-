@@ -37,17 +37,12 @@ python -m tools.analytical
 ## 2. Keys (once, on the laptop)
 
 ```bash
-python tools/make_master_key.py
-```
-
-```bash
 python -m psap.keygen --host <laptop-IP> --pseudonyms 20
 ```
 
 Copy `keys/vehicle/` to the same path in the Pi's checkout. `keys/psap/` and
-`keys/authority/` stay on the laptop; `firmware/secrets/cg_master_key.h` stays on the
-laptop (it is compiled into both boards and must never be on the Pi). None of these files
-is committed.
+`keys/authority/` stay on the laptop. None of these files is committed. The CAN key needs
+no step: the repository ships a demo key (`firmware/secrets/README.md`).
 
 ## 3. Flash the boards (laptop, PlatformIO)
 

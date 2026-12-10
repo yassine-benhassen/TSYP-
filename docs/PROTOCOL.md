@@ -72,8 +72,9 @@ SDM -> ECU  0x0A5 [03 | AES-CMAC(Ks, "CG-KC-SDM" | nSDM | nECU)[0..3] | 00 00 00
 ECU -> SDM  0x0A6 [04 | AES-CMAC(Ks, "CG-KC-ECU" | nSDM | nECU)[0..3] | 00 00 00]
 ```
 
-- Km is the 16-byte master key flashed in both boards (`tools/make_master_key.py`); the
-  Pi never has it.
+- Km is the 16-byte master key flashed in both boards (`firmware/secrets/cg_master_key.h`).
+  The repository ships a demo key for quick set-up; a deployment generates a private one
+  (`tools/make_master_key.py --force`). The Pi software and the attacker scripts never use it.
 - No actuation before the key is confirmed in both directions. The SDM sends no
   authenticated frame while a handshake runs; both counters restart at 0 with a new Ks.
 - The ECU keeps its current session until a valid SDM confirmation arrives, so forged

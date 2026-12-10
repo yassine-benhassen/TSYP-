@@ -52,9 +52,12 @@ and is not meant to identify or restrict people with a medical history.
   (threat T8), or requiring the squeeze channel to agree.
 - **"Prompt delivered"** means the samples reached the I2S output; nothing measures the
   speaker current, so a broken speaker wire goes unnoticed.
-- **Key storage.** Km is compiled into both firmwares and sits in plain flash; there is no
-  secure boot or flash encryption on the DevKits. A product needs a secure element or
-  eFuse-protected encrypted flash. The CAN master key must never be on the Pi.
+- **Key storage.** The repository ships a **demo** CAN master key so the boards pair with no
+  set-up; it is therefore not secret, and anyone with the repository could forge frames
+  (the attacker scripts deliberately do not use it). A deployment generates a private key
+  (`tools/make_master_key.py --force`). Km is compiled into both firmwares and sits in plain
+  flash; there is no secure boot or flash encryption on the DevKits. A product needs a
+  secure element or eFuse-protected encrypted flash.
 - **Clocks and counters.** The SDM's counter restarts at 0 with each new session key; a
   key exchange is triggered at every boot, so counters never wrap in practice
   (`CG_RX_REKEY` guards the 2^32 limit).
