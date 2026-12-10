@@ -78,9 +78,10 @@ SDM issues vehicle commands, and the vehicle decides where to stop.
    prompts -> s6).
 7. **Vehicle (car ECU, `firmware/car-ecu/lib/ecu_logic`).** See PROTOCOL.md for the rules.
    On s6: hazards at once, two 0.5 s horn bursts every 5 s (paused while a prompt plays),
-   spin-up to the stand-in speed then a gentle PWM ramp with IR lane keeping; at creep
-   speed the shoulder check: clear on 3 pings in a row -> right indicator, move right
-   until the right IR crosses the lane line and reaches the curb line, stop, hazards;
+   spin-up to the stand-in speed then a gentle PWM ramp, keeping the car on the black road
+   with the two IR sensors; at creep speed the shoulder check: clear on 3 pings in a row ->
+   right indicator, gentle right turn until both IR sensors see the light floor beside the
+   road, stop, hazards;
    occupied for 5 s, sensor fault or pull-over not permitted -> stop centred in the
    lane; a fault during the move stops the car where it is. Standstill: motors braked,
    hazards, horn bursts for 30 s, parked / doors-unlocked status bits (simulated).

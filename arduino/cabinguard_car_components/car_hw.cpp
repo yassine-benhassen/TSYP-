@@ -92,8 +92,8 @@ int16_t car_side_cm(uint32_t now_ms)
 
 void car_ir(bool *left, bool *right)
 {
-    *left = digitalRead(PIN_IR_L) == IR_ON_TAPE_LEVEL;
-    *right = digitalRead(PIN_IR_R) == IR_ON_TAPE_LEVEL;
+    *left = digitalRead(PIN_IR_L) == IR_ON_ROAD_LEVEL;
+    *right = digitalRead(PIN_IR_R) == IR_ON_ROAD_LEVEL;
 }
 
 void car_lights(bool left, bool right, bool horn)

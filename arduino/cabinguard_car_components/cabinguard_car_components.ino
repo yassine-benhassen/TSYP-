@@ -61,7 +61,7 @@ static void test_can()
 static void test_ir()
 {
     bool l, r;
-    Serial.println("INFO IR: hold the car over the floor, then over the tape (5 s)");
+    Serial.println("INFO IR: hold the car over the black road, then over the light floor (5 s)");
     bool l_on = false, l_off = false, r_on = false, r_off = false;
     uint32_t t0 = millis();
     while (millis() - t0 < 5000) {
@@ -72,8 +72,8 @@ static void test_ir()
         r_off |= !r;
         delay(10);
     }
-    result("IR left", l_on && l_off, "saw both tape and floor (tune the pot if not)");
-    result("IR right", r_on && r_off, "saw both tape and floor (tune the pot if not)");
+    result("IR left", l_on && l_off, "saw both black road and light floor (tune the pot if not)");
+    result("IR right", r_on && r_off, "saw both black road and light floor (tune the pot if not)");
 }
 
 static void test_ultrasonic()

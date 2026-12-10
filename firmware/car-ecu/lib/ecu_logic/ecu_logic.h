@@ -31,12 +31,13 @@ typedef struct {
     uint16_t decel_pwm_per_s;    /**< gentle deceleration ramp */
     uint8_t creep_pwm;           /**< speed for positioning */
     uint8_t steer_pwm;           /**< wheel-speed difference for lane keeping */
+    uint8_t min_wheel_pwm;       /**< no wheel below this while moving (FWD car: gentle turns) */
     uint8_t shift_pwm;           /**< wheel-speed difference for the move onto the shoulder */
     uint16_t shoulder_clear_cm;  /**< side distance above which the shoulder is clear */
     uint8_t shoulder_clear_n;    /**< consecutive clear readings required */
     uint16_t shoulder_wait_ms;   /**< occupied longer than this -> stop in lane */
-    uint16_t shift_timeout_ms;   /**< curb line not found within this -> stop */
-    uint8_t curb_line_edges;     /**< right-IR line edges before the curb line (lane line, curb) */
+    uint16_t shift_timeout_ms;   /**< road edge not found within this -> stop */
+    uint16_t offroad_confirm_ms; /**< both sensors off the road this long = on the shoulder */
     uint16_t horn_burst_ms;      /**< one burst */
     uint16_t horn_gap_ms;        /**< pause between the two bursts */
     uint16_t horn_period_ms;     /**< two bursts every period */
@@ -48,8 +49,8 @@ typedef struct {
 /** Inputs sampled every step. */
 typedef struct {
     uint32_t now_ms;
-    bool ir_left;     /**< left TCRT5000 sees the tape */
-    bool ir_right;    /**< right TCRT5000 sees the tape */
+    bool ir_left;     /**< left TCRT5000 sees the black road */
+    bool ir_right;    /**< right TCRT5000 sees the black road */
     int16_t side_cm;  /**< HC-SR04 side distance; -1 = sensor fault */
     bool override_;   /**< driver override (simulated input, see docs) */
 } ecu_in_t;
@@ -107,8 +108,7 @@ typedef struct {
     ecu_pos_t pos;
     uint32_t t_pos;
     uint8_t clear_count;
-    uint8_t edges;
-    bool last_ir_right;
+    uint32_t t_offroad;    /**< since when both sensors are off the road (0 = not) */
     cg_stop_t stop;
     uint32_t t_stop;
 

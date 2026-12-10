@@ -95,7 +95,7 @@ Car ECU (USB serial): `session key confirmed`, `REJECTED stale counter`,
 `REJECTED MAC fail`, `REJECTED phase jump IDLE->MRM_DECEL`,
 `REJECTED MRM: no fresh s6 detect`, `SECURITY-DEGRADED: 8 MAC failures, no new actuation, hazards on`,
 `s6 -> MRM: hazards on, decelerating`, `shoulder clear -> right indicator, moving to shoulder`,
-`curb line reached -> stop on shoulder`, `shoulder occupied -> stop in lane`,
+`left the road -> stop on shoulder`, `shoulder occupied -> stop in lane`,
 `shoulder sensor fault -> stop in lane`, `lease expired -> driver control`,
 `lease expired after commit -> stop completes`, `driver override -> driver control, hazards on`,
 `restarted by watchdog` (both boards, after a firmware hang).

@@ -225,16 +225,28 @@ static bool horn_pattern(const ecu_t *e, uint32_t t)
     return p < b || (p >= b + g && p < 2u * b + g);
 }
 
+/** Gentle differential steering for a front-wheel-drive car with a rear caster:
+    left = base + diff, right = base - diff, each kept in [min_wheel_pwm, 255] so the
+    inner wheel never stops (no pivot turns). */
+static void wheels(const ecu_t *e, int16_t base, int16_t diff, ecu_out_t *out)
+{
+    int16_t lo = (int16_t)e->cfg.min_wheel_pwm;
+    int16_t l = (int16_t)(base + diff), r = (int16_t)(base - diff);
+    out->pwm_left = l < lo ? lo : l > 255 ? 255 : l;
+    out->pwm_right = r < lo ? lo : r > 255 ? 255 : r;
+}
+
+/** The road is black: ir_* = "this sensor sees the road". A sensor that sees the light floor
+    means the car is leaving the road on that side: steer back toward the other side. */
 static void lane_keep(const ecu_t *e, const ecu_in_t *in, int16_t base, ecu_out_t *out)
 {
     int16_t d = 0;
-    if (in->ir_left && !in->ir_right) {
-        d = (int16_t)e->cfg.steer_pwm; /* drifting left: steer right */
-    } else if (in->ir_right && !in->ir_left) {
-        d = (int16_t)-e->cfg.steer_pwm;
+    if (!in->ir_left && in->ir_right) {
+        d = (int16_t)e->cfg.steer_pwm; /* leaving on the left: steer right */
+    } else if (!in->ir_right && in->ir_left) {
+        d = (int16_t)-e->cfg.steer_pwm; /* leaving on the right: steer left */
     }
-    out->pwm_left = (int16_t)(base + d);
-    out->pwm_right = (int16_t)(base - d);
+    wheels(e, base, d, out);
 }
 
 static void to_standstill(ecu_t *e, cg_stop_t where, uint32_t now, const char *msg)
@@ -267,22 +279,24 @@ static void positioning(ecu_t *e, const ecu_in_t *in, ecu_out_t *out)
         if (e->clear_count >= e->cfg.shoulder_clear_n) {
             e->pos = POS_SHIFT;
             e->t_pos = now;
-            e->edges = 0;
-            e->last_ir_right = in->ir_right;
+            e->t_offroad = 0;
             LOG(e, "shoulder clear -> right indicator, moving to shoulder");
         } else if (now - e->t_pos > e->cfg.shoulder_wait_ms) {
             to_standstill(e, CG_STOP_CENTERED, now, "shoulder occupied -> stop in lane");
         }
         return;
     }
-    /* POS_SHIFT: steer right until the right IR sees the curb line. */
-    if (in->ir_right && !e->last_ir_right) {
-        e->edges++;
-    }
-    e->last_ir_right = in->ir_right;
-    if (e->edges >= e->cfg.curb_line_edges) {
-        to_standstill(e, CG_STOP_SHOULDER, now, "curb line reached -> stop on shoulder");
-        return;
+    /* POS_SHIFT: turn gently right until both sensors are off the black road (on the
+       light shoulder) for offroad_confirm_ms, then stop. */
+    if (!in->ir_left && !in->ir_right) {
+        if (e->t_offroad == 0) {
+            e->t_offroad = now ? now : 1u;
+        } else if (now - e->t_offroad >= e->cfg.offroad_confirm_ms) {
+            to_standstill(e, CG_STOP_SHOULDER, now, "left the road -> stop on shoulder");
+            return;
+        }
+    } else {
+        e->t_offroad = 0;
     }
     if (in->side_cm < 0) {
         e->faults |= CG_FAULT_PERCEPTION;
@@ -295,11 +309,10 @@ static void positioning(ecu_t *e, const ecu_in_t *in, ecu_out_t *out)
     }
     if (now - e->t_pos > e->cfg.shift_timeout_ms) {
         e->faults |= CG_FAULT_LINE;
-        to_standstill(e, CG_STOP_RIGHT_EDGE, now, "curb line not found -> stop");
+        to_standstill(e, CG_STOP_RIGHT_EDGE, now, "road edge not found -> stop");
         return;
     }
-    out->pwm_left = (int16_t)(e->cfg.creep_pwm + e->cfg.shift_pwm);
-    out->pwm_right = (int16_t)(e->cfg.creep_pwm - e->cfg.shift_pwm);
+    wheels(e, (int16_t)e->cfg.creep_pwm, (int16_t)e->cfg.shift_pwm, out);
 }
 
 static void link_supervision(ecu_t *e, uint32_t now)
@@ -377,7 +390,7 @@ void ecu_step(ecu_t *e, const ecu_in_t *in, ecu_out_t *out)
             }
         }
         lane_keep(e, in, (int16_t)(e->speed_milli / 1000), out);
-        if (in->ir_left && in->ir_right) {
+        if (!in->ir_left && !in->ir_right) { /* both off the road: lane lost */
             e->faults |= CG_FAULT_LINE;
         }
         break;
