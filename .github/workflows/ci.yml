@@ -45,7 +45,7 @@ jobs:
           test -z "$(git status --porcelain arduino/)"
       - name: No generated files committed
         run: |
-          if git ls-files | grep -E '(__pycache__|\.pyc$|(^|/)\.pio/|^build/|\.egg-info|cg_master_key\.h$|\.pem$)'; then
+          if git ls-files | grep -E '(__pycache__|\.pyc$|(^|/)\.pio/|^build/|\.egg-info|\.pem$)'; then
             echo "generated or secret files are tracked"; exit 1
           fi
 
@@ -67,7 +67,5 @@ jobs:
           key: pio-${{ runner.os }}-${{ hashFiles('firmware/**/platformio.ini') }}
       - name: Install PlatformIO
         run: pip install platformio==6.2.0
-      - name: Throwaway CAN master key (CI only, never flashed)
-        run: python tools/make_master_key.py
       - name: Build
         run: pio run -d ${{ matrix.project }}

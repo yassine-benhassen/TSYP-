@@ -6,7 +6,6 @@ __pycache__/
 .pytest_cache/
 *.egg-info/
 # secrets and generated keys (never commit)
-firmware/secrets/cg_master_key.h
 keys/
 *.pem
 # runtime data (see logs/README.md and results/README.md)
@@ -17,6 +16,5 @@ firmware/sdm/data/prompts/
 psap/inbox/
 profiles/
 .venv/
-# Arduino IDE sketches are committed (python tools/export_arduino.py); never the key or audio
-arduino/*/cg_master_key.h
+# Arduino IDE sketches are committed (python tools/export_arduino.py); not the generated audio
 arduino/*/data/

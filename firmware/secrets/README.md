@@ -1,14 +1,18 @@
 # firmware/secrets
 
 `cg_master_key.h` holds the 16-byte CAN master key Km shared by the SDM and the car ECU.
-It is generated and never committed (see `.gitignore`):
+
+The repository ships a **demo key**, committed on purpose: every sketch builds and the two
+boards pair with no set-up. The protocol is unchanged (MACs, freshness, session keys,
+SECURITY-DEGRADED), but the key is not secret: anyone with this repository could forge
+frames. The attacker scripts never use it, so the security demo still shows what an
+outsider can do.
+
+For a real deployment, make a private key, re-export the Arduino sketches, flash both
+boards, and do not commit the new file:
 
 ```bash
-python tools/make_master_key.py
+python tools/make_master_key.py --force
 ```
 
-Both firmwares include it (`-I ../secrets`). Generate it once, flash both boards from
-the same checkout, and keep it off the Raspberry Pi: the Pi (bus monitor and attacker
-node) must not be able to forge frames. In a production ECU the key would sit in a
-secure element or in eFuse-protected encrypted flash; on the DevKits it is in plain
-flash (see docs/SAFETY_AND_LIMITATIONS.md).
+A production ECU would keep the key in a secure element or eFuse-protected encrypted flash.
