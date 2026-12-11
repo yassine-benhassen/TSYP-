@@ -1,0 +1,5 @@
+# mediapipe pulls in opencv-contrib-python and numpy
+mediapipe>=0.10.18          # Raspberry Pi 4: exactly 0.10.18 + Python 3.12 (scripts/install_pi.sh)
+pyyaml>=6.0
+pytest>=8.0
+# Raspberry Pi only (installed by scripts/install_pi.sh via apt): picamera2, gpiozero

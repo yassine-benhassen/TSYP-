@@ -5,6 +5,8 @@ serial:
   port: /dev/ttyACM0          # sensor ESP32-S3 (SDM) USB CDC
 camera:
   enabled: true
+  source: dms_udp             # dms_udp = the vision/ CV module (python vision/main.py) over UDP; picamera = built-in pi/vision.py
+  dms_port: 5005
   width: 640
   height: 480
   fps: 30

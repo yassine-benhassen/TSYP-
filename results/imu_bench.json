@@ -1,0 +1,97 @@
+{
+  "what": "steering-wheel IMU recording supplied by the team (bench, labelled manoeuvres)",
+  "log": "steering_wheel_imu_20261211.csv",
+  "samples": 3000,
+  "sample_rate_hz": 50.0,
+  "duration_s": 59.98,
+  "scenarios": {
+    "straight_driving": {
+      "seconds": 27.12,
+      "steer_rate_rms_deg_s": 6.96,
+      "steer_rate_peak_deg_s": 22.1,
+      "steering_angle_range_deg": [
+        -2.0,
+        2.0
+      ],
+      "reversals_per_s": 11.95,
+      "tremor_band_8_12hz_share": 0.285
+    },
+    "road_bump": {
+      "seconds": 2.26,
+      "steer_rate_rms_deg_s": 6.73,
+      "steer_rate_peak_deg_s": 19.7,
+      "steering_angle_range_deg": [
+        -23.9,
+        1.7
+      ],
+      "reversals_per_s": 7.96,
+      "tremor_band_8_12hz_share": 0.265
+    },
+    "left_turn": {
+      "seconds": 7.0,
+      "steer_rate_rms_deg_s": 22.39,
+      "steer_rate_peak_deg_s": 66.7,
+      "steering_angle_range_deg": [
+        -1.0,
+        36.9
+      ],
+      "reversals_per_s": 7.57,
+      "tremor_band_8_12hz_share": 0.028
+    },
+    "right_turn": {
+      "seconds": 7.0,
+      "steer_rate_rms_deg_s": 25.52,
+      "steer_rate_peak_deg_s": 79.1,
+      "steering_angle_range_deg": [
+        -43.6,
+        1.6
+      ],
+      "reversals_per_s": 6.29,
+      "tremor_band_8_12hz_share": 0.016
+    },
+    "steering_correction": {
+      "seconds": 4.0,
+      "steer_rate_rms_deg_s": 12.61,
+      "steer_rate_peak_deg_s": 35.8,
+      "steering_angle_range_deg": [
+        -1.8,
+        13.8
+      ],
+      "reversals_per_s": 7.75,
+      "tremor_band_8_12hz_share": 0.069
+    },
+    "gentle_turn": {
+      "seconds": 5.0,
+      "steer_rate_rms_deg_s": 14.34,
+      "steer_rate_peak_deg_s": 40.6,
+      "steering_angle_range_deg": [
+        -19.3,
+        -0.1
+      ],
+      "reversals_per_s": 8.6,
+      "tremor_band_8_12hz_share": 0.039
+    },
+    "emergency_swerve": {
+      "seconds": 4.0,
+      "steer_rate_rms_deg_s": 51.76,
+      "steer_rate_peak_deg_s": 114.4,
+      "steering_angle_range_deg": [
+        -0.8,
+        66.4
+      ],
+      "reversals_per_s": 7.25,
+      "tremor_band_8_12hz_share": 0.005
+    },
+    "counter_steer": {
+      "seconds": 3.62,
+      "steer_rate_rms_deg_s": 21.22,
+      "steer_rate_peak_deg_s": 52.1,
+      "steering_angle_range_deg": [
+        -25.7,
+        -0.3
+      ],
+      "reversals_per_s": 6.08,
+      "tremor_band_8_12hz_share": 0.026
+    }
+  }
+}

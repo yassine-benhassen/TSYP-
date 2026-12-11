@@ -16,3 +16,10 @@ machines and share only the derived `results/`.
 
 Keep the Pi and the laptop clocks NTP-synchronised: the tools line up the Pi run log and
 the car log by wall time.
+
+## Committed recordings
+
+| File | What | Recorded with |
+|---|---|---|
+| `trials_20261211_195740.log.gz` | guided SDM bench trials (squeeze, weak hand, lead-off, tremor, normal), 250 Hz | sensor board, `sdm_monitor` sketch, `tools/guided_trials.py` |
+| `steering_wheel_imu_20261211.csv` | steering-wheel IMU, 50 Hz, 60 s, 8 labelled manoeuvres (straight, turns, correction, swerve, counter-steer, bump) | supplied by the team on 2026-12-11; recording device and set-up: TODO (fill in) |

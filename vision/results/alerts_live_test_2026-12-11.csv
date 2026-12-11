@@ -1,0 +1,7 @@
+alert_time_s,group,sign,latency_from_onset_s,confidence,quality,verified_on_video
+8492.2,stroke,both_hands_off,10.1,0.90,1.00,yes (hands taken off the wheel)
+8495.9,alertness,head_down,3.1,0.90,1.00,yes (head dropped forward)
+8521.1,stroke,face_droop,5.1,0.90,1.00,yes (one-sided mouth droop held)
+8528.6,alertness,head_down,3.1,0.90,1.00,yes (head dropped forward)
+8532.1,stroke,both_hands_off,10.1,0.90,1.00,yes (hands taken off the wheel)
+8626.0,alertness,head_down,3.1,0.90,1.00,yes (head dropped forward)
