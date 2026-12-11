@@ -1,81 +1,103 @@
 # Evidence index
 
-Every number that the Phase 2 paper, the slides or the video states must appear in this
-table with the file it comes from and the script that produced that file. A number that is
-not in this table must not be stated. The Phase 1 paper's numbers are **not** carried over
-(ASSUMPTIONS.md): they are re-measured on the hardware or recomputed.
+Every number used in the Phase 2 paper, slides, or video must identify its source and
+evidence type here. Do not mix measured bench data, software-in-the-loop (SIL) results,
+synthetic-input behavior, and formula-derived values. Phase 1 paper numbers are not
+carried over (see `ASSUMPTIONS.md`).
 
-Status: **computed** = reproducible now from formulas; **TODO** = needs the hardware
-runs listed in REPRODUCE.md; **test** = a behaviour checked by an automated test (a pass,
-not a statistic).
+**Analytical** = formula-derived, not measured; **SIL** = software-in-the-loop;
+**synthetic** = generated input to the Pi pipeline; **bench** = recorded sensor-board
+session; **TODO** = the specified real-hardware trial is not present.
 
 ## Analytical values
 
-| Statement | Value | Result file | Script | Status |
-|---|---|---|---|---|
-| Forgery success bound per ignition cycle (8 x 2^-32) | 1.86 x 10^-9 | `results/analytical.json` -> `forgery.p_per_cycle_bound` | `python -m tools.analytical` | computed |
-| Worst-case classic-CAN frame (8 bytes, stuffing, IFS) | 135 bits | `analytical.json` -> `bus_load.worst_case_frame_bits` | same | computed |
-| Bus load of the safety frames (31 frames/s at 500 kbit/s) | 0.84 % | `analytical.json` -> `bus_load.safety_load_percent` | same | computed |
-| Stop of a full-size car from 100 km/h at 2 m/s^2 | 13.9 s, 193 m | `analytical.json` -> `stop` | same | computed |
-| Lost frames tolerated by the freshness window | 15 | `analytical.json` -> `freshness` | same | computed |
+| Statement | Value | Result file and field | Command | Evidence |
+|---|---:|---|---|---|
+| Forgery bound per ignition cycle (`8 × 2^-32`) | `1.86 × 10^-9` | `results/analytical.json` -> `forgery.p_per_cycle_bound` | `python -m tools.analytical` | Analytical bound, not observed attack rate |
+| Worst-case classic-CAN frame (8 bytes, stuffing and IFS) | 135 bits | `analytical.json` -> `bus_load.worst_case_frame_bits` | same | Analytical |
+| Safety-frame load (31 frames/s at 500 kbit/s) | 0.837% | `analytical.json` -> `bus_load.safety_load_percent` | same | Analytical, not a bus capture |
+| Idealized full-size car stop from 100 km/h at 2 m/s² | 13.9 s, 193 m | `analytical.json` -> `stop` | same | Analytical; not the 2WD stand-in |
+| Lost frames allowed by freshness window | 15 | `analytical.json` -> `freshness` | same | Protocol configuration |
 
-## Security (real bus, attacker on the Pi)
+## Security on the real bus — TODO
 
-| Statement | Result file -> field | Script | Input logs | Status |
-|---|---|---|---|---|
-| Attack frames sent per attack type | `results/security.json` -> `attacks[].frames_sent` | `python -m tools.logs_to_results security` | `logs/attack_*.jsonl` | TODO |
-| Frames rejected, by reason (stale counter, MAC fail, phase jump, key confirmation) | `security.json` -> `attacks[].rejections` | same | `+ logs/ecu_*.log` | TODO |
-| Attack frames that caused an ECU action (upper bound on acceptance), with exact 95 % CI | `security.json` -> `acceptance_all` | same | same | TODO |
-| SECURITY-DEGRADED after the 8th MAC failure | `security.json` -> `attacks[].degraded` | same | same | TODO (logic: test) |
-| Flood: time from attack start to "lease expired -> driver control" | `security.json` -> `attacks[flood].seconds_to_lease_expiry` | same | same | TODO |
-| Time from the last authenticated command to driver control | `security.json` -> `attacks[flood].last_command_ms_before` | same | same | TODO (logic: 300-320 ms, test) |
-
-## Detection (trials in `logs/trials.csv`)
-
-| Statement | Result file -> field | Script | Status |
+| Claim/metric | Expected source | Command | Evidence status |
 |---|---|---|---|
-| Stroke (acted) sensitivity to s3 with exact 95 % CI | `results/detection.json` -> `sensitivity.S` | `python -m tools.logs_to_results detection` | TODO |
-| Hypoglycemia (replayed) sensitivity to s3 with exact 95 % CI | `detection.json` -> `sensitivity.H` | same | TODO |
-| Stroke latency onset -> s3 / s6 (median, p90) | `detection.json` -> `latency["S onset->s3"]`, `["S onset->s6"]` | same | TODO |
-| Hypoglycemia latency onset -> s2 / s3 (median, p90) | `detection.json` -> `latency["H onset->s2"]`, `["H onset->s3"]` | same | TODO |
-| False advisories per hour of normal driving (exact Poisson CI) | `detection.json` -> `false_advisories_per_hour` | same | TODO |
-| False emergencies per hour | `detection.json` -> `false_emergencies_per_hour` | same | TODO |
-| Confusion (N, H, S, F) incl. fatigue confuser | `detection.json` -> `confusion` | same | TODO |
+| Physical-bus attack frames sent/rejected, rejection reasons, and ECU actions | `results/security.json`; `logs/attack_*.jsonl`, `logs/ecu_*.log` | `python -m tools.logs_to_results security` | TODO; SIL results below are not real-bus evidence |
+| Flood-to-lease reaction on physical ECU | `security.json` -> `attacks[flood]` | same | TODO |
 
-## Vehicle reaction (car logs)
+## Detection on real/acted/replayed trials — TODO
 
-| Statement | Result file -> field | Script | Status |
+| Claim/metric | Expected source | Command | Evidence status |
 |---|---|---|---|
-| Stop outcome counts (shoulder, in lane, interrupted) | `results/vehicle.json` -> `outcomes` | `python -m tools.logs_to_results vehicle` | TODO |
-| Time from s6 to standstill | `vehicle.json` -> `runs[].s6_to_standstill_s` | same | TODO |
-| Stop completed after SDM loss post-commit | `vehicle.json` -> `runs[].lease_after_commit` | same | TODO |
+| Sensitivity/latency on acted stroke and replayed hypoglycemia runs; false alerts per hour of recorded normal driving; confusion matrix including fatigue confuser | `results/detection.json`; `logs/trials.csv`, `logs/run_*.log` | `python -m tools.logs_to_results detection` | TODO; seeded synthetic-pipeline outcomes below do not substitute |
 
-## Behaviours checked by automated tests
+## Vehicle reaction on the physical stand-in — TODO
 
-| Behaviour | Test |
+| Claim/metric | Expected source | Command | Evidence status |
+|---|---|---|---|
+| Physical stop outcomes and time to standstill | `results/vehicle.json`; `logs/ecu_*.log` | `python -m tools.logs_to_results vehicle` | TODO |
+| Stop completion after SDM loss post-commit | `vehicle.json` -> `runs[].lease_after_commit` | same | TODO |
+
+## Behaviors covered by automated tests
+
+| Behavior | Test source |
 |---|---|
-| AES-128-CMAC = RFC 4493 vectors and an independent implementation | `tests/test_cmac.py`, `tests/c/test_protocol.c` |
-| Every replay of a 599-frame capture rejected | `tests/test_protocol.py::test_every_replay_of_a_capture_is_rejected` |
-| Wrong key: 8th MAC failure degrades | `tests/test_protocol.py`, `tests/c/test_ecu_logic.c` |
-| Phase rule, s6 gate, lease, commit rule | `tests/test_protocol.py`, `tests/c/test_ecu_logic.c` |
-| Acted-stroke chain SDM + ECU to a shoulder stop | `tests/c/test_sdm_logic.c::test_stroke_end_to_end` |
+| AES-128-CMAC RFC 4493 vectors and an independent implementation | `tests/test_cmac.py`, `tests/c/test_protocol.c` |
+| Rejection of replays of a 599-frame capture | `tests/test_protocol.py::test_every_replay_of_a_capture_is_rejected` |
+| Wrong key and degradation on the 8th MAC failure | `tests/test_protocol.py`, `tests/c/test_ecu_logic.c` |
+| Phase rule, s6 gate, lease, and commit rule | `tests/test_protocol.py`, `tests/c/test_ecu_logic.c` |
+| Acted-stroke SDM + ECU logic chain to a shoulder stop | `tests/c/test_sdm_logic.c::test_stroke_end_to_end` |
 | Shoulder occupied / sensor fault -> stop in lane | `tests/c/test_ecu_logic.c` |
 | Emergency message sign / verify / tamper / forgery / expiry / minimality | `tests/test_emergency.py` |
-| Store-and-forward over TLS 1.3, duplicate and stale rejection | `tests/test_psap_telematics.py` |
-| Replay pipeline on a synthetic drive (test fixture, not a result) | `tests/test_pipeline.py` |
-| DBC matches the C frame layouts | `tests/test_dbc.py` |
+| Store-and-forward TLS 1.3, duplicate and stale rejection | `tests/test_psap_telematics.py` |
+| Replay pipeline on synthetic test fixture | `tests/test_pipeline.py` |
+| DBC correspondence to C frame layouts | `tests/test_dbc.py` |
 
-Test counts and pass/fail are in the CI log of each commit; they are not results.
+The table identifies behaviors covered by tests, not a claim that the current checkout's
+full pytest or CTest suite passed. No test counts are presented here.
 
-## Software-in-the-loop results (reproducible now)
+## Software-in-the-loop security results
 
-| Paper claim | File | Command |
-|---|---|---|
-| Forged / counter-aware forged / replayed / tampered frames rejected, SECURITY-DEGRADED at the 8th MAC failure, lease 300 ms, link-loss rule per phase | `results/sil_security.json` | `python -m tools.sil_bench` |
-| No false escalation on normal drives, stroke and hypoglycemia confirmed with class, latency onset→s3, real-time factor (synthetic inputs) | `results/sil_detection.json` | `python -m tools.sil_bench` |
+| Metric | Stored result | Source/command | Interpretation |
+|---|---:|---|---|
+| Legitimate protocol frames accepted | 40,000/40,000 | `results/sil_security.json`; `python -m tools.sil_bench` | Native protocol C library in software; not physical CAN |
+| Replay and tamper rejection | 2,000/2,000 each | same | Seeded software trials |
+| Random and counter-aware forgery rejection | 32,000/32,000 each | same | Software trials; rejection may be freshness or MAC validation |
+| Degraded state at 8th MAC failure | 2,000/2,000 cycles | same | Protocol logic in software |
+| Lease | 300 ms configured; expiry predicate is age > 300 ms | same; `tools/sil_bench.py` | First expired age is 301 ms in the model; not measured ECU timing |
 
-## Hardware bench trials (measured)
+These are SIL results, not a physical attacker campaign or ESP32 timing measurements.
+The host throughput field is omitted as a paper result: the benchmark's throughput
+numerator omits counter-aware checks although elapsed timing includes them.
 
-| Paper claim | File | Command |
-|---|---|---|
-| Squeeze verification detected 9/10, median 0.61 s; ECG lead-off detected 8/8, median 0.92 s; 0 lead-off flags and 13 squeeze-detector triggers in 120 s of normal holding; right FSR and MPU-6050 not functional in this session | `results/sdm_hardware.json` (raw log `logs/trials_20261211_195740.log.gz`) | `python -m tools.sdm_trials logs/trials_20261211_195740.log.gz` |
+## Pi pipeline on seeded synthetic drives
+
+| Metric | Stored result | Source/command | Interpretation |
+|---|---:|---|---|
+| Normal generated drives with any s2+ escalation | 0/10; 600 s simulated per drive | `results/sil_detection.json`; `python -m tools.sil_bench` | Per-drive count, not a measured false-alarm rate/hour |
+| Synthetic stroke fixtures reaching s3/class S | 10/10 | same | Pipeline behavior on generated input, not stroke sensitivity |
+| Stroke onset-to-s3 latency | 4.0 s in all 10 seeds | same | Synthetic fixture timing |
+| Injected hypoglycemia fixtures reaching s3/class H or G | 10/10 | same | Generated/injected input, not clinical sensitivity |
+| Hypoglycemia onset-to-s3 latency | 283–294 s; stored median 283 s | same | Synthetic fixture timing; even-sized median selects upper middle |
+| Host real-time factor | 101.3× | same | Host-dependent software speed, not embedded-device timing |
+
+The stored environment is Python 3.13.18, x86_64, 4 CPUs. These runs validate only
+the configured generated scenarios, not camera hardware, a clinical population, or
+generalization to real drivers. The synthetic normal metric counts drives containing any
+escalation, not individual alert frequency.
+
+## Sensor-board bench session
+
+| Metric | Stored result | Source/command | Interpretation |
+|---|---:|---|---|
+| Session | 165,197 samples; 660.8 s; reported 250 Hz | `results/sdm_hardware.json`; `python -m tools.sdm_trials logs/trials_20261211_195740.log.gz` | One-subject sensor-board bench monitor session |
+| Offline squeeze-cue detection | 9/10; median 0.61 s (range 0.52–0.93 s) | same | Analysis script combines `max(FSR-L, FSR-R)` and uses its own threshold; not production SDM squeeze-verification performance |
+| ECG lead-off cues | 8/8; median 0.92 s (range 0.77–2.1 s) | same | Cue-to-flag includes participant reaction time |
+| Normal holding | 120 s; 13 offline squeeze-detector triggers; 0 lead-off flags | same | Single-subject bench observation |
+| Right/left FSR peak ratio | 0.032 | same | Right sensor weak; right-hand weakness trials not evaluable |
+| IMU and microphone | All reported samples zero | same | Tremor and microphone/speech behavior not evaluable in this session |
+
+The raw, consented bench log is tracked at `logs/trials_20261211_195740.log.gz`.
+These data do not validate the firmware's two-channel squeeze/asymmetry logic, IMU
+tremor detection, speech scoring, or clinical performance.

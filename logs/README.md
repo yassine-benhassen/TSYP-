@@ -1,8 +1,10 @@
 # logs/
 
-Raw logs of real runs. Nothing here is committed except this file (see `.gitignore`):
-logs can hold health-related inferences about team members, so keep them on the team's
-machines and share only the derived `results/`.
+Raw logs may contain health-related inferences about team members. Keep them on the
+team's machines and share only appropriately reviewed aggregate results. The
+consented sensor-board bench log `trials_20261211_195740.log.gz` is an explicit,
+tracked exception used to reproduce `results/sdm_hardware.json`; other run logs are
+normally ignored and should not be committed without consent and review.
 
 | File | Written by | Content |
 |---|---|---|
@@ -13,6 +15,7 @@ machines and share only the derived `results/`.
 | `attack_<stamp>_<attack>.jsonl` | `attacker/` | One line per frame the attacker sent. |
 | `capture_<stamp>.log` | `python -m attacker.capture` | Frames captured for replay attacks. |
 | `trials.csv` | the team, by hand | One row per trial, read by `tools/logs_to_results.py`: `trial,scenario,truth,run_log,minutes,notes` with scenario `live-stroke`, `replay-hypo`, `normal-drive` or `fatigue-confuser` and truth `S`, `H`, `N` or `F`. |
+| `trials_<stamp>.log[.gz]` | `python -m tools.guided_trials` | Guided sensor-board trials: timestamped sensor monitor lines and `# MARK` cue labels. The dated file named above is the committed one-subject bench session; derived squeeze scoring is offline analysis, not a validation of the SDM's firmware squeeze algorithm. |
 
 Keep the Pi and the laptop clocks NTP-synchronised: the tools line up the Pi run log and
 the car log by wall time.

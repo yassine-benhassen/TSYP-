@@ -4,12 +4,13 @@ Early multimodal detection of driver **hypoglycemia** and **stroke**, linked to 
 **authenticated, fail-safe vehicle response** and a **minimal, pseudonymous emergency
 message**. Phase 2 prototype for the IEEE TSYP14 CabinGuard-ADI technical challenge.
 
-A steering wheel with real sensors (ECG, grip, skin conductance, IMU), a driver camera
-and a Raspberry Pi 5 detect impairment patterns. A safety microcontroller (the SDM)
-verifies the driver with a spoken prompt and a double squeeze, and alone sends
-authenticated CAN commands. A 2WD car (the vehicle ECU) then warns traffic, slows,
-checks the shoulder and stops. A simulated emergency service receives an encrypted,
-signed message.
+The prototype implements a steering-wheel sensor path, driver-camera processing, and
+Raspberry Pi detection proposals. A safety microcontroller (the SDM) is implemented to
+verify the driver with a spoken prompt and a double squeeze, and alone send authenticated
+CAN commands. A 2WD car (the vehicle ECU) implements warning, deceleration, shoulder
+checking, and stopping behavior. A simulated emergency service receives an encrypted,
+signed message. See the table below and [docs/EVIDENCE_INDEX.md](docs/EVIDENCE_INDEX.md)
+for what the committed evidence does and does not demonstrate.
 
 > Research prototype, not a medical device. It detects patterns compatible with
 > impairment, not diseases; see [docs/SAFETY_AND_LIMITATIONS.md](docs/SAFETY_AND_LIMITATIONS.md).
@@ -18,9 +19,9 @@ signed message.
 
 | Part | Status |
 |---|---|
-| Sensors on the steering wheel (AD8232 ECG, 2 x FSR402 grips, Grove GSR, MPU-6050), INMP441 microphone, Pi Camera | **real** hardware and signals |
-| Sensor ESP32-S3 / SDM: sampling, safety states, verification, CAN security | **real** firmware on real hardware |
-| Raspberry Pi 5: face landmarks, detectors, fusion, proposals, speech check, dashboard, telematics | **real** software on real data |
+| Sensors on the steering wheel (AD8232 ECG, 2 x FSR402 grips, Grove GSR, MPU-6050), INMP441 microphone, Pi Camera | Hardware is present; the committed one-subject bench log records ECG/GSR/left-grip data, a weak right FSR, and all-zero IMU/microphone channels. Pi Camera operation is not evidenced by the committed results. |
+| Sensor ESP32-S3 / SDM: sampling, safety states, verification, CAN security | Firmware is implemented; the committed sensor bench log came from the `sdm_monitor` sketch, not an end-to-end production-SDM verification run. |
+| Raspberry Pi 5: face landmarks, detectors, fusion, proposals, speech check, dashboard, telematics | Software is present; committed detector results use seeded synthetic drives, not a live-camera or real-driver evaluation. |
 | CAN bus (3 x MCP2515, 500 kbit/s, 3 m tether), key exchange, AES-CMAC, freshness, lease | **real** |
 | Car ESP32-S3 / vehicle ECU: hazards, horn, deceleration ramp, IR lane keeping, ultrasonic shoulder check, stop | **real** firmware on a **stand-in** 2WD car (scaled speeds; no real brakes or doors) |
 | Stroke | **acted** live by a team member (one-sided mouth droop, one hand off the wheel, one-sided squeeze) |
@@ -105,10 +106,15 @@ SDM (forwarded to the Pi run log): `state s3 event S`, `attempt 1: squeeze PASS 
 
 ## Results
 
-No measured number is in this repository yet: `results/` is filled only by the scripts
-in `tools/` from real logs, and every number of the paper is traced in
-[docs/EVIDENCE_INDEX.md](docs/EVIDENCE_INDEX.md). Analytical values (forgery bound,
-bus load, stopping distance) are reproducible with `python -m tools.analytical`.
+The repository now includes one sensor-board bench session from one subject, software-in-
+the-loop security results, and detection results on seeded synthetic drives. These are
+different evidence types: the bench session found the right FSR and MPU-6050 nonfunctional,
+the software-in-the-loop tests are not real-bus measurements, and synthetic detection
+results are not clinical performance. Formula-based analytical values are also included;
+the full-size-car stopping calculation is not a measurement of the 2WD stand-in.
+Real-bus attack outcomes, Pi/camera detection trials, and physical vehicle-stop trials
+remain unreported. See [docs/EVIDENCE_INDEX.md](docs/EVIDENCE_INDEX.md) for values,
+provenance, and limitations.
 
 ## Documentation
 
