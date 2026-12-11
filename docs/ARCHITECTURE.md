@@ -39,7 +39,9 @@ SDM issues vehicle commands, and the vehicle decides where to stop.
 
 1. **Acquisition (SDM).** ECG on the ESP32 ADC at 250 Hz; ADS1115 round robin (GSR, left
    grip, right grip) at about 50 Hz each; MPU-6050 at 125 Hz; lead-off flags. One 31-byte
-   packet every 8 ms to the Pi (`cg_hostlink`).
+   packet every 8 ms to the Pi (`cg_hostlink`). The committed one-subject `sdm_monitor`
+   bench log recorded all-zero IMU and microphone channels and a weak right FSR; it is
+   not a validation run of the production SDM firmware.
 2. **Features (Pi, `pi/detector.py`).** Heart rate from R-peaks; GSR tonic level; tremor
    band-power ratio log(P4-14 Hz / P15-50 Hz); steering angle from the rim IMU (gyro about
    the column, corrected by gravity) and its reversal rate; grips; from the camera
@@ -81,7 +83,8 @@ SDM issues vehicle commands, and the vehicle decides where to stop.
    spin-up to the stand-in speed then a gentle PWM ramp, keeping the car on the black road
    with the two IR sensors; at creep speed the shoulder check: clear on 3 pings in a row ->
    right indicator, gentle right turn until both IR sensors see the light floor beside the
-   road, stop, hazards;
+   road continuously for 100 ms, stop, hazards. This is the stand-in track edge condition,
+   not a rear-right ultrasonic measurement;
    occupied for 5 s, sensor fault or pull-over not permitted -> stop centred in the
    lane; a fault during the move stops the car where it is. Standstill: motors braked,
    hazards, horn bursts for 30 s, parked / doors-unlocked status bits (simulated).

@@ -34,6 +34,26 @@ pytest -q
 python -m tools.analytical
 ```
 
+Software-in-the-loop reports (build the native `cgproto` library first as above):
+
+```bash
+python -m tools.sil_bench
+```
+
+This writes security results from the native protocol library and detection results from
+seeded synthetic drives. Neither is a real CAN-bus, clinical, camera-hardware, or vehicle
+measurement. Re-running overwrites the corresponding JSON files.
+
+Re-analyse the committed sensor-board bench log (analysis only; no hardware is accessed):
+
+```bash
+python -m tools.sdm_trials logs/trials_20261211_195740.log.gz
+```
+
+The squeeze statistic in this report is computed offline using the analysis script's
+threshold, not by executing the SDM's firmware verification algorithm. The source log
+records a one-subject bench session and identifies nonfunctional sensor channels.
+
 ## 2. Keys (once, on the laptop)
 
 ```bash
