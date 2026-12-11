@@ -1,0 +1,729 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>CabinGuard-ADI · Driver Monitor</title>
+<style>
+:root{
+  --bg:#0b0f17;--panel:#121826;--line:#1f2a3d;--txt:#e6edf7;--mut:#8896ab;
+  --ecg:#35e08a;--gsr:#f5b942;--fl:#4cc3ff;--fr:#c38bff;--imu:#ff7a59;--acc:#7ee0ff;
+  --ok:#35e08a;--warn:#f5b942;--bad:#ff4d5e;
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--txt);font:14px/1.35 system-ui,Segoe UI,Roboto,sans-serif}
+header{display:flex;align-items:center;gap:14px;padding:10px 16px;border-bottom:1px solid var(--line);background:#0e1420}
+header h1{font-size:18px;margin:0;letter-spacing:.3px}
+header h1 span{color:var(--ecg)}
+.badge{padding:3px 9px;border-radius:20px;font-size:12px;border:1px solid var(--line);color:var(--mut)}
+.badge.live{color:var(--ok);border-color:var(--ok)}
+.spacer{flex:1}
+button{background:#1b2538;color:var(--txt);border:1px solid #2a3852;border-radius:8px;padding:8px 12px;font-size:13px;cursor:pointer}
+button:hover{background:#24314a}
+button.act{border-color:var(--ecg);color:var(--ecg)}
+button.red{background:#4a1018;border-color:var(--bad);color:#fff;font-weight:600}
+button.red.act{background:var(--bad)}
+.grid{display:grid;grid-template-columns:1.55fr 1fr;gap:12px;padding:12px}
+.col{display:flex;flex-direction:column;gap:12px;min-width:0}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:10px 12px;min-width:0}
+.panel h2{margin:0 0 6px;font-size:12px;text-transform:uppercase;letter-spacing:1px;color:var(--mut);display:flex;justify-content:space-between;align-items:center}
+.chart{display:grid;grid-template-columns:1fr 120px;gap:10px;align-items:center}
+canvas.sig{width:100%;height:92px;display:block;background:#0c111b;border-radius:8px}
+.val{font-variant-numeric:tabular-nums}
+.val b{font-size:24px;display:block}
+.val small{color:var(--mut)}
+.leg{font-size:11px;color:var(--mut)}
+.leg i{display:inline-block;width:10px;height:3px;margin-right:4px;vertical-align:middle}
+#cam{position:relative;aspect-ratio:16/9;background:#070a10;border-radius:10px;overflow:hidden;display:flex;align-items:center;justify-content:center;color:var(--mut)}
+#cam video,#cam img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+#camOverlay{position:absolute;left:8px;bottom:8px;right:8px;display:flex;gap:6px;flex-wrap:wrap}
+.chip{background:rgba(0,0,0,.6);border:1px solid #2a3852;border-radius:6px;padding:3px 7px;font-size:12px}
+.chip.bad{border-color:var(--bad);color:#ffb3ba}
+.camctl{display:flex;gap:6px;margin-top:8px}
+.camctl input{flex:1;background:#0c111b;border:1px solid var(--line);color:var(--txt);border-radius:6px;padding:6px}
+.phases{display:flex;gap:6px;margin:6px 0 8px}
+.ph{flex:1;text-align:center;padding:7px 4px;border-radius:8px;background:#0c111b;border:1px solid var(--line);font-size:12px;color:var(--mut)}
+.ph.on{color:#08110c;font-weight:700}
+.ph.s0.on{background:var(--ok)}.ph.s1.on{background:#d6e04a}.ph.s2.on{background:var(--warn)}
+.ph.s3.on{background:#ff8a4d}.ph.s4.on{background:var(--bad);color:#fff}
+.risk{height:12px;background:#0c111b;border-radius:6px;overflow:hidden;border:1px solid var(--line)}
+.risk div{height:100%;width:0;background:linear-gradient(90deg,var(--ok),var(--warn),var(--bad));transition:width .3s}
+.kv{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:8px}
+.kv div{background:#0c111b;border-radius:8px;padding:6px 8px}
+.kv small{color:var(--mut);display:block;font-size:11px}
+.kv b{font-size:16px}
+#diag{margin-top:8px;padding:8px 10px;border-radius:8px;background:#0c111b;border-left:4px solid var(--ok);min-height:40px}
+#canlog{height:140px;overflow:hidden;font:12px/1.5 ui-monospace,Consolas,monospace;background:#070a10;border-radius:8px;padding:6px 8px}
+#canlog .r{display:grid;grid-template-columns:70px 60px 120px 1fr 64px;gap:6px;white-space:nowrap}
+#canlog .cmd{color:#ffb3ba}#canlog .atk{color:#fff;background:#5a0f1a}#canlog .atk span:last-child{color:#ff6b7a;font-weight:700}#canlog .det{color:var(--fl)}#canlog .st{color:var(--gsr)}#canlog .sy{color:var(--mut)}
+.canstats{display:flex;gap:14px;font-size:12px;color:var(--mut);margin-bottom:6px}
+.canstats b{color:var(--txt)}
+.car{display:grid;grid-template-columns:repeat(5,1fr);gap:6px}
+.car div{background:#0c111b;border:1px solid var(--line);border-radius:8px;padding:7px;text-align:center;font-size:12px;color:var(--mut)}
+.car div.on{border-color:var(--bad);color:#fff;background:#3a0d14}
+.car div.done{border-color:var(--ok);color:var(--ok)}
+.controls{display:flex;gap:8px;flex-wrap:wrap}
+.foot{color:var(--mut);font-size:11px;padding:0 16px 10px}
+.blink{animation:bl 1s steps(2) infinite}@keyframes bl{50%{opacity:.25}}
+header{padding:12px 20px;gap:12px}
+.logo{display:flex}
+header h1{font-size:20px;font-weight:700}
+.sub{font-size:11px;color:var(--mut);letter-spacing:.4px}
+.sys{display:flex;align-items:center;gap:6px;font-size:12px;color:var(--mut);padding:5px 10px;border:1px solid var(--line);border-radius:20px;background:#0c111b}
+.dot{width:8px;height:8px;border-radius:50%;background:var(--ok);box-shadow:0 0 6px var(--ok)}
+.srcTag{color:var(--txt);font-size:11px;padding-left:4px;border-left:1px solid var(--line)}
+.clock{font:600 16px ui-monospace,Consolas,monospace;color:var(--txt);padding-left:8px}
+#ops{display:none;align-items:center;gap:6px;flex-wrap:wrap;padding:8px 20px;background:#151c2b;border-bottom:1px solid var(--line);font-size:12px}
+#ops.show{display:flex}
+#ops button{padding:5px 9px;font-size:12px}
+#ops .sep{width:1px;height:20px;background:var(--line);margin:0 4px}
+.panel{box-shadow:0 1px 0 rgba(255,255,255,.02) inset,0 6px 18px rgba(0,0,0,.25)}
+.panel h2{color:#9fb0c8}
+.foot{text-align:center;opacity:.6}
+.dot.warn{background:var(--warn);box-shadow:0 0 6px var(--warn)}.dot.bad{background:var(--bad);box-shadow:0 0 6px var(--bad)}
+</style>
+</head>
+<body>
+<header>
+  <div class="logo"><svg viewBox="0 0 32 32" width="30" height="30"><path d="M16 2 4 7v8c0 7.5 5.1 13.5 12 15 6.9-1.5 12-7.5 12-15V7z" fill="none" stroke="#35e08a" stroke-width="2.2"/><path d="M8 16h4l2-4 3 8 2-4h5" fill="none" stroke="#35e08a" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
+  <div><h1>CabinGuard<span>-ADI</span></h1><div class="sub">Driver Health Monitoring &amp; Minimal-Risk Manoeuvre</div></div>
+  <div class="spacer"></div>
+  <div class="sys"><span class="dot ok" id="dSDM"></span>SDM <span id="src" class="srcTag">model</span></div>
+  <div class="sys"><span class="dot ok"></span>Vision</div>
+  <div class="sys"><span class="dot ok" id="dCAN"></span>CAN 500k</div>
+  <div class="sys"><span class="dot ok"></span>Vehicle ECU</div>
+  <div class="sys"><span class="dot ok"></span>GNSS</div>
+  <div class="sys"><span class="dot ok" id="d5G"></span>5G</div>
+  <div id="clk" class="clock">--:--:--</div>
+</header>
+<div id="ops">
+  <b>Operator</b>
+  <button id="b1" class="act">1 Normal</button><button id="b2">2 Stroke</button><button id="b3">3 Hypoglycemia</button>
+  <button id="b4" class="red">4 Stroke + vehicle</button><button id="b5" class="red">5 Spoof attack</button><button id="b6" class="red">6 Replay attack</button><span class="sep"></span><button id="b7">7 ECG lead-off</button><button id="b8">8 CAN link lost</button><button id="b9">9 5G down</button><button id="bR">R Reset</button>
+  <span class="sep"></span>
+  <button id="btnSerial">Connect SDM (USB)</button><button id="btnLoc" class="act">📍 Location</button><button id="btnSnd" class="act">🔊 Sound on</button>
+  <label class="leg">clean-up <input id="blend" type="range" min="0" max="100" value="70" style="width:80px;vertical-align:middle"> <span id="blendV">70%</span></label>
+  <span class="leg">H hides this bar</span>
+</div>
+
+<div class="grid">
+  <div class="col">
+    <div class="panel">
+      <h2>ECG · AD8232 <span class="leg">250 Hz · 4 s window</span></h2>
+      <div class="chart"><canvas class="sig" id="cEcg"></canvas>
+        <div class="val"><b id="vHr" style="color:var(--ecg)">--</b><small>heart rate (bpm)</small></div></div>
+    </div>
+    <div class="panel">
+      <h2>Grip force · FSR402 left / right <span class="leg"><i style="background:var(--fl)"></i>left <i style="background:var(--fr)"></i>right</span></h2>
+      <div class="chart"><canvas class="sig" id="cFsr"></canvas>
+        <div class="val"><b id="vAsym">--</b><small>grip asymmetry</small></div></div>
+    </div>
+    <div class="panel">
+      <h2>Steering · MPU-6050 <span class="leg"><i style="background:var(--imu)"></i>wheel rate gz <i style="background:var(--acc)"></i>tremor band</span></h2>
+      <div class="chart"><canvas class="sig" id="cImu"></canvas>
+        <div class="val"><b id="vTrem">--</b><small>tremor index</small></div></div>
+    </div>
+    <div class="panel">
+      <h2>Skin conductance · Grove GSR</h2>
+      <div class="chart"><canvas class="sig" id="cGsr"></canvas>
+        <div class="val"><b id="vGsr" style="color:var(--gsr)">--</b><small>GSR level (µS est.)</small></div></div>
+    </div>
+    <div class="panel">
+      <h2>Telematics · GPS (NEO-M8N) + 5G modem (Quectel RM520N) <span class="leg"><span id="locSrc">demo position</span></span></h2>
+      <div style="display:grid;grid-template-columns:170px 1fr;gap:10px">
+        <canvas id="cMap" style="width:170px;height:150px;background:#0c111b;border-radius:8px"></canvas>
+        <div>
+          <div class="kv" style="margin-top:0">
+            <div><small>latitude</small><b id="gLat">--</b></div>
+            <div><small>longitude</small><b id="gLon">--</b></div>
+            <div><small>speed</small><b id="gSpd">--</b></div>
+            <div><small>GNSS fix</small><b id="gFix">3D · 9 sats</b></div>
+            <div><small>5G signal</small><b id="nSig">--</b></div>
+            <div><small>uplink latency</small><b id="nLat">--</b></div>
+          </div>
+          <div id="tlog" style="margin-top:8px;font:12px/1.5 ui-monospace,Consolas,monospace;height:96px;overflow:hidden;background:#070a10;border-radius:8px;padding:5px 8px;color:var(--mut)">no emergency message</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="col">
+    <div class="panel">
+      <h2>Cabin camera · Raspberry Pi <span class="leg" id="camState">no source</span></h2>
+      <div id="cam"><span id="camPh">Pi camera feed</span><div id="camOverlay"></div></div>
+      <div class="camctl">
+        <input id="camUrl" placeholder="Pi stream URL, e.g. http://raspberrypi.local:8000/stream.mjpg">
+        <button id="btnUrl">Show stream</button><button id="btnWebcam">Use webcam</button>
+      </div>
+    </div>
+
+    <div class="panel">
+      <h2>Fusion · driver state <span class="leg"><span id="micState">🎤 idle</span> · <span id="sqState">grip: connect SDM</span></span></h2>
+      <div class="phases">
+        <div class="ph s0" id="p0">s0 monitor</div><div class="ph s1" id="p1">s1 suspect</div>
+        <div class="ph s2" id="p2">s2 verify</div><div class="ph s3" id="p3">s3 confirmed</div><div class="ph s4" id="p4">s4 MRM</div>
+      </div>
+      <div class="risk"><div id="riskBar"></div></div>
+      <div class="kv">
+        <div><small>stroke score</small><b id="kStroke">0.00</b></div>
+        <div><small>hypoglycemia score</small><b id="kHypo">0.00</b></div>
+        <div><small>voice check</small><b id="kVoice">—</b></div>
+        <div><small>detection latency</small><b id="kLat">—</b></div>
+        <div><small>confidence</small><b id="kConf">—</b></div>
+        <div><small>active modalities</small><b id="kMod">5 / 5</b></div>
+      </div>
+      <div id="diag">Driver normal. Monitoring.</div>
+    </div>
+
+    <div class="panel">
+      <h2>CAN bus · 500 kbit/s · AES-CMAC authenticated <span class="leg" id="canRate">0 fr/s</span></h2>
+      <div class="canstats"><span>frames <b id="cnt">0</b></span><span>rejected <b id="macFail">0</b></span><span>freshness <b id="fresh">0</b></span><span>bus load <b id="load">0%</b></span></div>
+      <div id="canlog"></div>
+    </div>
+
+    <div class="panel">
+      <h2>Vehicle ECU · minimal-risk manoeuvre</h2>
+      <div class="car">
+        <div id="c0">hazards</div><div id="c1">slow down</div><div id="c2">to shoulder</div><div id="c3">stopped</div><div id="c4">eCall sent</div>
+      </div>
+      <div id="ecuSec" style="margin-top:8px;padding:7px 10px;border-radius:8px;background:#0c111b;border-left:4px solid var(--ok);font-size:13px">ECU security: authenticated · 0 frames rejected</div>
+    </div>
+
+  </div>
+</div>
+<div class="foot">CabinGuard-ADI · IEEE TSYP14 prototype · some signals, CAN payloads and the GNSS/5G/PSAP link are simulated for this demonstration.</div>
+
+<script>
+// ---------------- state ----------------
+const S = {
+  scen: 'normal', t0: performance.now(), car: false,
+  hr: 72, gsr: 2.1, gripL: .62, gripR: .60, steerAct: 1, tremor: 0,
+  stroke: 0, hypo: 0, phase: 0, carStep: -1, carT: 0,
+  live: false, liveV: {}, blend: .7,
+};
+const $ = id => document.getElementById(id);
+const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+const lerp = (a, b, k) => a + (b - a) * k;
+const rnd = (a = 1) => (Math.random() * 2 - 1) * a;
+
+// ---------------- signal buffers ----------------
+const FS = 250, WIN = 4 * FS;
+const buf = { ecg: new Float32Array(WIN), fl: new Float32Array(WIN), fr: new Float32Array(WIN),
+  gz: new Float32Array(WIN), tr: new Float32Array(WIN), gsr: new Float32Array(WIN) };
+let wi = 0, simT = 0, beatPh = 0;
+
+function ecgModel(ph) { // ph 0..1 within a beat
+  const g = (m, s, a) => a * Math.exp(-((ph - m) ** 2) / (2 * s * s));
+  return g(.18, .025, .12) - g(.29, .008, .12) + g(.31, .011, 1.1) - g(.335, .009, .25) + g(.55, .045, .3);
+}
+
+// the IMU is used only if it actually moves (a missing MPU-6050 reads all zeros)
+const imuSeen = { lo: Infinity, hi: -Infinity };
+function imuAlive(L) { imuSeen.lo = Math.min(imuSeen.lo, L.gz); imuSeen.hi = Math.max(imuSeen.hi, L.gz); return imuSeen.hi - imuSeen.lo > 0.5; }
+// live normalization (running min/max)
+const norm = {};
+function nrm(k, v) {
+  const n = norm[k] || (norm[k] = { lo: v, hi: v + 1 });
+  n.lo = Math.min(v, lerp(n.lo, v, .002)); n.hi = Math.max(v, lerp(n.hi, v, .002));
+  return clamp((v - n.lo) / Math.max(1e-6, n.hi - n.lo), 0, 1);
+}
+const ema = {};
+function smooth(k, v, a) { ema[k] = ema[k] === undefined ? v : lerp(ema[k], v, a); return ema[k]; }
+
+function sample(dt) {
+  simT += dt;
+  beatPh += dt * S.hr / 60; if (beatPh >= 1) beatPh -= 1;
+  let ecg = ecgModel(beatPh) + rnd(.015);
+  let fl = S.gripL + .02 * Math.sin(simT * 1.3) + rnd(.008);
+  let fr = S.gripR + .02 * Math.sin(simT * 1.1 + 1) + rnd(.008);
+  // steering: small natural corrections; stroke = fewer corrections + slow drift
+  let gz = S.steerAct * (.35 * Math.sin(simT * .9) + .2 * Math.sin(simT * 2.3 + .5)) + (1 - S.steerAct) * .25 * Math.sin(simT * .25) + rnd(.03);
+  let tr = S.tremor * Math.sin(simT * 2 * Math.PI * 9) * (.7 + .3 * Math.sin(simT * 3)) + rnd(.02);
+  gz += tr * .6;
+  if (S.tremor > 0) { fl += S.tremor * .06 * Math.sin(simT * 2 * Math.PI * 9); fr += S.tremor * .06 * Math.sin(simT * 2 * Math.PI * 9 + 1); }
+  let gsr = S.gsr + .05 * Math.sin(simT * .4) + rnd(.01);
+
+  if (S.live) { // blend cleaned live data with the model
+    const L = S.liveV, b = S.blend;
+    if (L.ecg !== undefined) ecg = lerp(smooth('ecg', nrm('ecg', L.ecg), .5) * 1.2 - .2, ecg, b);
+    const bg = VER.state === 'idle' ? b : 0;   // real grip during the squeeze check
+    if (L.fsrL !== undefined) fl = lerp(smooth('fl', nrm('fl', L.fsrL), .08), fl, bg);
+    if (L.fsrR !== undefined) fr = lerp(smooth('fr', nrm('fr', L.fsrR), .08), fr, bg);
+    if (L.gz !== undefined && imuAlive(L)) gz = lerp(smooth('gz', nrm('gz', L.gz), .1) * 2 - 1, gz, b);
+    if (L.gsr !== undefined) gsr = lerp(smooth('gsr', nrm('gsr', L.gsr), .03) * 8, gsr, b);
+  }
+  if (leadOff()) ecg = rnd(.03) + (Math.random() < .002 ? rnd(.6) : 0);
+  buf.ecg[wi] = ecg; buf.fl[wi] = fl; buf.fr[wi] = fr; buf.gz[wi] = gz; buf.tr[wi] = tr; buf.gsr[wi] = gsr;
+  wi = (wi + 1) % WIN;
+}
+
+// ---------------- drawing ----------------
+function prep(c) {
+  const r = c.getBoundingClientRect(), d = devicePixelRatio || 1;
+  if (c.width !== r.width * d) { c.width = r.width * d; c.height = r.height * d; }
+  const x = c.getContext('2d'); x.setTransform(d, 0, 0, d, 0, 0); x.clearRect(0, 0, r.width, r.height);
+  x.strokeStyle = '#162033'; x.lineWidth = 1;
+  for (let i = 1; i < 8; i++) { x.beginPath(); x.moveTo(r.width * i / 8, 0); x.lineTo(r.width * i / 8, r.height); x.stroke(); }
+  for (let i = 1; i < 4; i++) { x.beginPath(); x.moveTo(0, r.height * i / 4); x.lineTo(r.width, r.height * i / 4); x.stroke(); }
+  return [x, r.width, r.height];
+}
+function trace(x, w, h, arr, lo, hi, color, sweep) {
+  x.strokeStyle = color; x.lineWidth = 1.6; x.beginPath();
+  for (let i = 0; i < WIN; i++) {
+    const k = sweep ? i : (wi + i) % WIN;
+    if (sweep && Math.abs(i - wi) < 12) { x.stroke(); x.beginPath(); continue; }
+    const px = i / (WIN - 1) * w, py = h - (arr[k] - lo) / (hi - lo) * h;
+    i === 0 || (sweep && i === wi + 12) ? x.moveTo(px, py) : x.lineTo(px, py);
+  }
+  x.stroke();
+}
+function draw() {
+  let [x, w, h] = prep($('cEcg')); trace(x, w, h, buf.ecg, -.45, 1.3, getVar('--ecg'), true);
+  [x, w, h] = prep($('cFsr')); trace(x, w, h, buf.fl, 0, 1, getVar('--fl')); trace(x, w, h, buf.fr, 0, 1, getVar('--fr'));
+  [x, w, h] = prep($('cImu')); trace(x, w, h, buf.tr, -1.2, 1.2, getVar('--acc')); trace(x, w, h, buf.gz, -1.2, 1.2, getVar('--imu'));
+  [x, w, h] = prep($('cGsr')); trace(x, w, h, buf.gsr, 0, 10, getVar('--gsr'));
+}
+const cs = getComputedStyle(document.documentElement);
+const getVar = n => cs.getPropertyValue(n).trim();
+
+
+// ---------------- telematics (GPS + 5G) ----------------
+const G = { lat: 36.8065, lon: 10.1815, hdg: 62, spd: 48, trail: [], sent: new Set(), ack: 0 };
+function tlog(key, msg, color = 'var(--txt)') {
+  if (G.sent.has(key)) return; G.sent.add(key);
+  const el = $('tlog'); if (G.sent.size === 1) el.innerHTML = '';
+  const ts = ((performance.now() - S.t0) / 1000).toFixed(1).padStart(5, ' ');
+  el.insertAdjacentHTML('afterbegin', `<div style="color:${color}">${ts}s  ${msg}</div>`);
+}
+function teleReset() { G.sent.clear(); $('tlog').innerHTML = 'no emergency message'; G.spd = 48; }
+function tele(dt, t, phase) {
+  // speed: driver keeps driving unless the car performs the MRM
+  let target = 48;
+  if (S.car && phase === 4) { const ct = t - 9; target = ct < 1 ? 48 : ct < 7 ? lerp(30, 0, clamp((ct - 1) / 6, 0, 1)) : 0; }
+  G.spd = lerp(G.spd, target, 1 - Math.exp(-dt * 1.5));
+  if (G.spd < .3) G.spd = 0;
+  if (S.car && phase === 4 && t - 9 > 3 && t - 9 < 7) G.hdg += dt * 4;     // drift right onto the shoulder
+  const m = G.spd / 3.6 * dt;
+  G.lat += m * Math.cos(G.hdg * Math.PI / 180) / 111320;
+  G.lon += m * Math.sin(G.hdg * Math.PI / 180) / (111320 * Math.cos(G.lat * Math.PI / 180));
+  if (!G.trail.length || m > 0) { G.trail.push([G.lat, G.lon]); if (G.trail.length > 900) G.trail.shift(); }
+  $('gLat').textContent = G.lat.toFixed(5) + '°'; $('gLon').textContent = G.lon.toFixed(5) + '°';
+  $('gSpd').textContent = G.spd.toFixed(0) + ' km/h';
+  $('nSig').textContent = (-86 + rnd(2)).toFixed(0) + ' dBm';
+  $('nLat').textContent = (14 + Math.abs(rnd(5))).toFixed(0) + ' ms';
+  const pos = `${G.lat.toFixed(5)}, ${G.lon.toFixed(5)}`;
+
+  if (S.scen === 'stroke' && !S.car && phase === 3) tlog('offer', 'emergency call offered to driver (no answer yet)', 'var(--warn)');
+  if (S.scen === 'hypo' && phase === 3) {
+    tlog('h1', `GPS fix ${pos}`);
+    if (FAIL.net) tlog('hq', '5G uplink failed → alert queued, retrying', 'var(--bad)');
+    else { tlog('h2', 'alert → emergency contact via 5G: "possible hypoglycemia", location · no raw biometrics', 'var(--warn)'); if (t > 10.2) tlog('h3', 'delivery report received ✓', 'var(--ok)'); }
+  }
+  if (S.car && phase === 4) {
+    const ct = t - 9;
+    if (ct > 8.5) tlog('e1', `GPS fix ${pos} · vehicle stopped on shoulder`);
+    if (ct > 8.8) tlog('e2', 'MSD (EN 15722 subset): position, heading, time, pseudonym ID, class "suspected stroke" · no name, no VIN, no raw biometrics');
+    if (ct > 9.1 && FAIL.net) tlog('q1', '5G uplink failed → MSD stored (store-and-forward), retry every 2 s; hazards + horn stay on', 'var(--bad)');
+    if (ct > 9.1 && !FAIL.net && G.sent.has('q1')) tlog('q2', 'link restored → queued MSD sent', 'var(--ok)');
+    if (ct > 9.1 && !FAIL.net) tlog('e3', 'signed ECDSA P-256 (pseudonym cert) · TLS 1.3 · 5G uplink → PSAP', 'var(--warn)');
+    if (ct > 9.5 && G.sent.has('e3')) { if (!G.ack) G.ack = Math.round(180 + Math.random() * 80); tlog('e4', `PSAP ACK ✓ (${G.ack} ms) · ambulance dispatched`, 'var(--ok)'); }
+    if (ct > 11 && G.sent.has('e4')) tlog('e5', 'voice line open: PSAP ↔ cabin speaker/mic', 'var(--ok)');
+  }
+  drawMap(phase);
+}
+function drawMap(phase) {
+  const c = $('cMap'); const [x, w, h] = prep(c);
+  if (!G.trail.length) return;
+  const sc = 90000;  // px per degree
+  const px = p => [w / 2 + (p[1] - G.lon) * sc * Math.cos(G.lat * Math.PI / 180), h / 2 - (p[0] - G.lat) * sc];
+  x.strokeStyle = '#2b3a55'; x.lineWidth = 9; x.lineCap = 'round'; x.beginPath();
+  G.trail.forEach((p, i) => { const [a, b] = px(p); i ? x.lineTo(a, b) : x.moveTo(a, b); }); x.stroke();
+  x.strokeStyle = getVar('--fl'); x.lineWidth = 2; x.stroke();
+  const alert = S.car && phase === 4 && G.sent.has('e3');
+  x.fillStyle = alert ? getVar('--bad') : getVar('--ok');
+  x.beginPath(); x.arc(w / 2, h / 2, 5, 0, 7); x.fill();
+  if (alert) { x.strokeStyle = getVar('--bad'); x.lineWidth = 2; const r = 8 + (performance.now() / 60 % 18); x.globalAlpha = 1 - (r - 8) / 18; x.beginPath(); x.arc(w / 2, h / 2, r, 0, 7); x.stroke(); x.globalAlpha = 1; }
+  x.fillStyle = getVar('--mut'); x.font = '10px system-ui'; x.fillText('N ↑', w - 22, 12);
+}
+
+$('btnLoc').onclick = () => {
+  if (!navigator.geolocation) { $('locSrc').textContent = 'location not supported'; return; }
+  $('locSrc').textContent = 'asking…';
+  navigator.geolocation.getCurrentPosition(p => {
+    G.lat = p.coords.latitude; G.lon = p.coords.longitude; G.trail = [];
+    $('locSrc').textContent = 'PC location (±' + Math.round(p.coords.accuracy) + ' m)';
+  }, e => { $('locSrc').textContent = 'location blocked: ' + e.message; }, { enableHighAccuracy: true, timeout: 15000 });
+};
+// ---------------- sound (chimes + spoken prompts) ----------------
+let sndOn = true, AC = null; const said = new Set();
+$('btnSnd').onclick = () => { sndOn = !sndOn; $('btnSnd').textContent = sndOn ? '🔊 Sound on' : '🔇 Sound off'; $('btnSnd').classList.toggle('act', sndOn); if (!sndOn) speechSynthesis.cancel(); };
+function tone(f, start, dur, vol = .25, type = 'sine') {
+  AC = AC || new (window.AudioContext || window.webkitAudioContext)();
+  const o = AC.createOscillator(), g = AC.createGain(), t = AC.currentTime + start;
+  o.type = type; o.frequency.value = f; o.connect(g); g.connect(AC.destination);
+  g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(vol, t + .02); g.gain.exponentialRampToValueAtTime(.001, t + dur);
+  o.start(t); o.stop(t + dur + .05);
+}
+const CHIME = { prompt: () => { tone(880, 0, .35); tone(1175, .18, .5); },
+  squeeze: () => { tone(660, 0, .12, .3, 'square'); tone(660, .2, .12, .3, 'square'); },
+  alert: () => { for (let i = 0; i < 3; i++) { tone(988, i * .5, .25, .3, 'sawtooth'); tone(740, i * .5 + .25, .25, .3, 'sawtooth'); } },
+  ok: () => { tone(523, 0, .2); tone(784, .15, .4); } };
+function say(key, text, chime, delay = 0) {
+  if (said.has(key)) return; said.add(key);
+  if (!sndOn) return;
+  if (chime) CHIME[chime]();
+  setTimeout(() => {
+    const u = new SpeechSynthesisUtterance(text); u.lang = 'en-US'; u.rate = .95; u.pitch = 1;
+    const v = pickVoice(); if (v) u.voice = v; speechSynthesis.speak(u);
+  }, (chime ? 600 : 0) + delay);
+}
+speechSynthesis.getVoices();
+
+function pickVoice() {
+  const vs = speechSynthesis.getVoices();
+  return vs.find(v => /en(-|_)(US|GB)/i.test(v.lang) && /female|zira|samantha|google us/i.test(v.name)) || vs.find(v => /^en/i.test(v.lang));
+}
+function sayNow(text, onend) {
+  if (!sndOn) { onend && onend(); return; }
+  const u = new SpeechSynthesisUtterance(text); u.lang = 'en-US'; u.rate = .95;
+  const v = pickVoice(); if (v) u.voice = v;
+  if (onend) { u.onend = onend; u.onerror = onend; }
+  speechSynthesis.speak(u);
+}
+
+// ---------------- real verification: microphone + FSR squeezes ----------------
+const PROMPTS = [
+  "Are you OK? If you hear me, squeeze the steering wheel twice and say: I'm here.",
+  "I did not get your answer. Please squeeze the steering wheel twice and say: I'm here.",
+  "Last check. Squeeze the steering wheel twice and say: I'm here."];
+const WAIT_MS = 8000;        // listening time after each prompt
+const SQ_MIN = 1500;         // minimum FSR rise (ADS1115 counts) that counts as a squeeze
+const VER = { state: 'idle', n: 0, tEnd: 0, sq: 0, heard: false, text: '' };
+
+function verReset() { VER.state = 'idle'; VER.n = 0; VER.sq = 0; VER.heard = false; VER.text = ''; recStop(); }
+function verStart(n) {
+  Object.assign(VER, { state: 'prompting', n, sq: 0, heard: false, text: '' });
+  let started = false;
+  const go = () => {
+    if (started || VER.state !== 'prompting' || VER.n !== n) return; started = true;
+    VER.state = 'listening'; VER.tEnd = performance.now() + WAIT_MS; recStart();
+  };
+  if (!sndOn) { go(); return; }
+  CHIME.prompt();
+  setTimeout(() => { sayNow(PROMPTS[n - 1], go); setTimeout(go, 9000); }, 600);
+}
+function verTick() {
+  if (VER.state !== 'listening') return;
+  if (VER.heard && VER.sq >= 2) {
+    VER.state = 'ok'; recStop(); CHIME.ok();
+    setTimeout(() => sayNow('Thank you. Monitoring continues.'), 500); return;
+  }
+  if (performance.now() > VER.tEnd) {
+    recStop();
+    if (VER.n < 3) verStart(VER.n + 1); else VER.state = 'fail';
+  }
+}
+
+// speech recognition (Chrome / Edge, needs internet)
+const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+let rec = null, recOn = false;
+function recStart() {
+  if (!SR) { $('micState').textContent = '🎤 not supported (use Chrome)'; return; }
+  recOn = true;
+  if (!rec) {
+    rec = new SR(); rec.lang = 'en-US'; rec.continuous = true; rec.interimResults = true;
+    rec.onresult = e => {
+      let s = '';
+      for (let i = e.resultIndex; i < e.results.length; i++) s += e.results[i][0].transcript;
+      s = s.toLowerCase().trim(); if (!s) return;
+      VER.text = s.slice(-40);
+      if (/(i'?m here|i am here|\bhere\b|i'?m ok|i am ok|\bokay\b|\bfine\b)/.test(s)) VER.heard = true;
+    };
+    rec.onend = () => { if (recOn) try { rec.start(); } catch (e) {} };
+    rec.onerror = e => { $('micState').textContent = '🎤 ' + e.error; };
+  }
+  try { rec.start(); } catch (e) {}
+  $('micState').textContent = '🎤 listening';
+}
+function recStop() { recOn = false; if (rec) try { rec.stop(); } catch (e) {} $('micState').textContent = '🎤 idle'; }
+
+// squeeze detector on the real FSR values from the SDM
+const SQ = { base: null, max: 0, pressed: false, last: 0 };
+function sqDetect() {
+  const L = S.liveV; if (L.fsrL === undefined) return;
+  const v = Math.max(L.fsrL, L.fsrR ?? 0);
+  if (SQ.base === null) { SQ.base = v; SQ.max = v; }
+  if (!SQ.pressed) SQ.base += (v - SQ.base) * (v < SQ.base ? .05 : .002);
+  SQ.max = Math.max(SQ.max, v);
+  const thr = SQ.base + Math.max(.35 * (SQ.max - SQ.base), SQ_MIN), rel = SQ.base + .5 * (thr - SQ.base);
+  const now = performance.now();
+  if (!SQ.pressed && v > thr && now - SQ.last > 250) {
+    SQ.pressed = true; SQ.last = now;
+    if (VER.state === 'prompting' || VER.state === 'listening') { VER.sq++; if (sndOn) tone(1320, 0, .08, .2); }
+  } else if (SQ.pressed && v < rel) SQ.pressed = false;
+  $('sqState').textContent = `grip ${Math.round(v)} / squeeze at ${Math.round(thr)}${SQ.pressed ? ' ●' : ''}`;
+}
+
+// ---------------- scenarios ----------------
+const VOICE = ['—', 'listening…', 'no answer', 'answered: slurred', 'answered: confused', 'responded ✓', 'heard ✓'];
+function setScenario(s, car = false) {
+  S.detT = 0;
+  S.scen = s; S.car = car; S.t0 = performance.now(); S.carStep = -1;
+  for (let i = 0; i < 5; i++) $('c' + i).className = '';
+  ['b1', 'b2', 'b3', 'b4'].forEach(b => $(b).classList.remove('act'));
+  $({ normal: 'b1', stroke: car ? 'b4' : 'b2', hypo: 'b3' }[s]).classList.add('act');
+  if (s === 'normal') { S.stroke = 0; S.hypo = 0; }
+  canEvent(car ? 'MRM armed by operator' : null);
+  teleReset(); said.clear(); speechSynthesis.cancel(); verReset();
+}
+function update(dt) {
+  const t = (performance.now() - S.t0) / 1000, k = 1 - Math.exp(-dt * 1.2);
+  let tgt = { hr: 72, gsr: 2.1, gripL: .62, gripR: .60, steerAct: 1, tremor: 0, stroke: 0, hypo: 0 };
+  let voice = 0, phase = 0, diag = 'Driver normal. Monitoring.', lvl = 'ok';
+  const cam = [];
+  if (S.scen === 'stroke' && !S.car) {
+    const r = clamp(t / 8, 0, 1);
+    if (VER.state === 'idle' && t > 4.5) verStart(1);   // camera says "stroke" -> start the check
+    verTick();
+    const verifying = VER.state === 'prompting' || VER.state === 'listening';
+    if (VER.state === 'ok') {
+      phase = 0; voice = 5; lvl = 'ok';
+      diag = 'Driver responded ✓ (2 squeezes + "I\'m here"). Alert cancelled · monitoring continues.';
+    } else {
+      tgt = { ...tgt, hr: 78, gripR: lerp(.60, .12, r), steerAct: lerp(1, .15, r), stroke: VER.state === 'fail' ? .95 : clamp(t / 10, 0, 1) * .75 };
+      if (t > 2) cam.push(['mouth droop R ' + (8 + Math.round(r * 14)) + '%', 1]);
+      if (t > 3.5) cam.push(['eye closure asym', 1]);
+      if (t > 4.5) cam.push(['CV: stroke pattern', 1]);
+      if (VER.state === 'fail') {
+        phase = 3; voice = 2; lvl = 'bad';
+        diag = 'STROKE SUSPECTED: no response after 3 prompts. Driver alerted · emergency call offered.';
+        say('sc', 'No response. Possible stroke detected. Please stop the car. I am contacting emergency services.', 'alert');
+      } else if (verifying) {
+        phase = 2; lvl = 'warn'; voice = VER.heard ? 6 : 1;
+        const left = VER.state === 'listening' ? Math.max(0, Math.ceil((VER.tEnd - performance.now()) / 1000)) + ' s' : '';
+        diag = `Verifying · prompt ${VER.n}/3 · ${VER.state === 'prompting' ? 'speaking…' : 'waiting ' + left}` +
+          ` · squeezes ${Math.min(VER.sq, 2)}/2 ${VER.sq >= 2 ? '✓' : ''} · "I'm here" ${VER.heard ? '✓' : '…'}` +
+          (VER.text ? ` · heard: "${VER.text}"` : '') + (S.live ? '' : ' · (connect SDM to read squeezes)');
+      } else {
+        phase = t < 2 ? 0 : 1; lvl = phase ? 'warn' : 'ok';
+        diag = phase ? 'Right grip falling, steering corrections fading · camera: face asymmetry.' : 'Monitoring…';
+      }
+    }
+  } else if (S.scen === 'stroke') {
+    const r = clamp(t / 8, 0, 1);
+    tgt = { ...tgt, hr: 78, gripR: lerp(.60, .12, r), steerAct: lerp(1, .15, r), stroke: clamp(t / 10, 0, 1) * .95 };
+    if (t > 6.6 && t < 8) { tgt.gripL = .95; tgt.gripR = .16; }   // squeeze test: only the left hand responds
+    if (t > 4.5) say('sp', 'Are you OK? Please squeeze the steering wheel with both hands, and say your name.', 'prompt');
+    if (t > 6.5) say('sq', '', 'squeeze');
+    if (t > 8) say('sc', S.car ? 'Possible stroke detected. Stay calm.' : 'Possible stroke detected. Please stop the car. Do you want me to call emergency services?', 'alert');
+    if (S.car && t > 9.3) say('sm', 'Emergency stop. The vehicle is pulling over to the shoulder.', null, 2000);
+    if (S.car && t > 18.3) say('se', 'Emergency services have been called. Help is on the way.', 'ok');
+    if (t > 2) cam.push(['mouth droop R ' + (8 + Math.round(r * 14)) + '%', 1]);
+    if (t > 3.5) cam.push(['eye closure asym', 1]);
+    phase = t < 2 ? 0 : t < 4.5 ? 1 : t < 8 ? 2 : 3;
+    voice = t < 4.5 ? 0 : t < 6.5 ? 1 : 3;
+    diag = ['Monitoring…', 'Right grip falling, steering corrections fading.', t < 6.6 ? 'Verifying: "Are you OK? Squeeze the wheel with both hands and say your name."' : 'Verifying: squeeze → left ✓ right ✗ · speech slurred', 'STROKE SUSPECTED (FAST signs: face droop, arm weakness, speech).'][phase];
+    lvl = phase >= 3 ? 'bad' : phase ? 'warn' : 'ok';
+    if (phase === 3 && !S.car) diag += ' Driver alerted · emergency call offered.';
+    if (S.car && t > 9) { phase = 4; diag = 'STROKE CONFIRMED → MRM requested over CAN · vehicle taking over.'; }
+  } else if (S.scen === 'hypo') {
+    const r = clamp(t / 9, 0, 1);
+    tgt = { ...tgt, hr: lerp(72, 112, r), gsr: lerp(2.1, 7.4, r), tremor: lerp(0, .55, r), gripL: .55, gripR: .53, steerAct: lerp(1, .8, r), hypo: clamp(t / 11, 0, 1) * .9 };
+    if (t > 7.1 && t < 9) { tgt.gripL = .82; tgt.gripR = .80; }   // squeeze test: both hands, but shaky
+    if (t > 5) say('hp', 'Are you feeling OK? Please squeeze the steering wheel with both hands.', 'prompt');
+    if (t > 7) say('hq', '', 'squeeze');
+    if (t > 9) say('hc', 'Possible low blood sugar. Please pull over safely and take something sweet. Your emergency contact has been notified.', 'alert');
+    if (t > 3) cam.push(['pallor / sweating', 1]);
+    if (t > 5) cam.push(['slow blinks', 1]);
+    phase = t < 2.5 ? 0 : t < 5 ? 1 : t < 9 ? 2 : 3;
+    voice = t < 5 ? 0 : t < 7 ? 1 : 4;
+    diag = ['Monitoring…', 'Heart rate and sweating rising, hand tremor 8–10 Hz.', t < 7.1 ? 'Verifying: "Are you feeling OK? Squeeze the wheel with both hands."' : 'Verifying: squeeze → both ✓ but shaky (tremor) · answer confused', 'HYPOGLYCEMIA SUSPECTED. Advise: pull over, take sugar. Emergency contact notified.'][phase];
+    lvl = phase >= 3 ? 'bad' : phase ? 'warn' : 'ok';
+  }
+  if (!cam.length) cam.push(['face tracked', 0], ['eyes open', 0]);
+  for (const key of ['hr', 'gsr', 'gripL', 'gripR', 'steerAct', 'tremor', 'stroke', 'hypo']) S[key] = lerp(S[key], tgt[key], k);
+  S.phase = phase;
+  // detection latency: scenario onset -> first confirmed detection (s3)
+  if (S.scen !== 'normal' && phase >= 3 && !S.detT) S.detT = t;
+  $('kLat').textContent = S.detT ? S.detT.toFixed(1) + ' s' : (S.scen === 'normal' ? '—' : 'running…');
+  const lo = leadOff(), mods = 5 - (lo ? 1 : 0);
+  const conf = Math.max(S.stroke, S.hypo) * (lo ? .8 : 1);
+  $('kConf').textContent = S.scen === 'normal' ? 'high (normal)' : (conf * 100).toFixed(0) + ' %' + (lo ? ' ↓' : '');
+  $('kMod').textContent = mods + ' / 5'; $('kMod').style.color = lo ? 'var(--warn)' : '';
+  if (lo) { diag += ' · ECG lead-off: ECG excluded from fusion, decision uses camera + grip + steering + GSR (confidence reduced).'; if (lvl === 'ok') lvl = 'warn'; }
+  if (FAIL.can) { diag += ' · CAN link lost: no lease from SDM → ECU will not act automatically, driver keeps control, hazards on.'; lvl = 'bad'; }
+  $('dSDM').className = 'dot ' + (lo ? 'warn' : 'ok');
+  $('dCAN').className = 'dot ' + (FAIL.can ? 'bad' : 'ok');
+  $('d5G').className = 'dot ' + (FAIL.net ? 'bad' : 'ok');
+
+  // car reaction timeline
+  if (S.car && phase === 4) {
+    const ct = t - 9, steps = [0, 1, 3, 7, 8.5];
+    for (let i = 0; i < 5; i++) {
+      const el = $('c' + i);
+      if (ct >= steps[i]) { el.className = (i === 0 ? 'on blink' : (i < 4 && ct < (steps[i + 1] ?? 99)) ? 'on' : 'done'); if (S.carStep < i) { S.carStep = i; canEvent(['hazards ON', 'decelerating', 'lane change → shoulder', 'vehicle stopped', 'eCall → PSAP'][i]); } }
+    }
+    if (ct >= 1) $('c0').className = 'on blink';
+  }
+
+  if (ATK.rej && performance.now() - ATK.lastT < 8000 && S.scen === 'normal') {
+    diag = ATK.degraded ? 'INTRUSION: forged commands on CAN. ECU in SECURITY-DEGRADED, driver warned. No takeover happened.'
+      : `INTRUSION: ${ATK.mode === 'replay' ? 'replayed' : 'forged'} CG_CMD frames rejected (${ATK.mode === 'replay' ? 'freshness' : 'AES-CMAC'} check). Vehicle ignores them.`;
+    lvl = 'bad';
+  }
+  tele(dt, t, phase);
+
+  // UI
+  $('vHr').textContent = leadOff() ? '--' : Math.round(S.hr + rnd(.4));
+  const asym = Math.abs(S.gripL - S.gripR) / Math.max(S.gripL, S.gripR);
+  $('vAsym').textContent = Math.round(asym * 100) + '%'; $('vAsym').style.color = asym > .4 ? 'var(--bad)' : 'var(--txt)';
+  $('vTrem').textContent = (S.tremor * 10).toFixed(1); $('vTrem').style.color = S.tremor > .25 ? 'var(--bad)' : 'var(--txt)';
+  $('vGsr').textContent = S.gsr.toFixed(1);
+  for (let i = 0; i < 5; i++) $('p' + i).classList.toggle('on', i === phase);
+  const risk = Math.max(S.stroke, S.hypo);
+  $('riskBar').style.width = (risk * 100) + '%';
+  $('kStroke').textContent = S.stroke.toFixed(2); $('kHypo').textContent = S.hypo.toFixed(2);
+  $('kVoice').textContent = VOICE[voice];
+  $('diag').textContent = diag;
+  $('diag').style.borderLeftColor = `var(--${lvl})`;
+  $('camOverlay').innerHTML = cam.map(([s, b]) => `<span class="chip ${b ? 'bad' : ''}">${s}</span>`).join('');
+  const sec = Math.floor((performance.now() - S.t0) / 1000);
+  $('clk').textContent = new Date().toLocaleTimeString('en-GB');
+}
+
+// ---------------- CAN log ----------------
+let canCnt = 0, fresh = 0x3A10, ctr = 0, frames = 0, lastRate = performance.now();
+const hex = (n, w = 2) => n.toString(16).toUpperCase().padStart(w, '0');
+const mac = () => Array.from({ length: 4 }, () => hex(Math.random() * 256 | 0)).join(' ');
+function canRow(id, name, bytes, cls, status = 'MAC ✓', badMac = false) {
+  canCnt++; frames++;
+  const ts = ((performance.now() - S.t0) / 1000).toFixed(3);
+  const row = document.createElement('div'); row.className = 'r ' + cls;
+  row.innerHTML = `<span>${ts}</span><span>0x${hex(id, 3)}</span><span>${name}</span><span>${bytes.map(b => hex(b & 255)).join(' ')} | ${mac()}</span><span>${status}</span>`;
+  const log = $('canlog'); log.prepend(row); while (log.children.length > 11) log.lastChild.remove();
+}
+function canEvent(msg) {
+  if (!msg) return;
+  const row = document.createElement('div'); row.className = 'r cmd';
+  row.innerHTML = `<span></span><span></span><span>— event</span><span>${msg}</span><span></span>`;
+  $('canlog').prepend(row);
+}
+function canTick() {
+  if (FAIL.can) { $('canRate').textContent = '0 fr/s'; return; }
+  ctr = (ctr + 1) & 255; fresh++;
+  const risk = Math.round(Math.max(S.stroke, S.hypo) * 255);
+  canRow(0x0A2, 'CG_DETECT', [S.phase, risk, S.scen === 'stroke' ? 1 : S.scen === 'hypo' ? 2 : 0, ctr], 'det');
+  if (ctr % 3 === 0) canRow(0x0A4, 'CG_ECU_STATUS', [S.carStep < 0 ? 0 : S.carStep + 1, S.carStep >= 0 ? 0x03 : 0, ctr], 'st');
+  if (ctr % 10 === 0) canRow(0x0A3, 'CG_SYNC', [fresh >> 8, fresh & 255], 'sy');
+  if (S.phase === 4) canRow(0x0A1, 'CG_CMD · MRM', [0x04, S.carStep + 1, 0x01, ctr], 'cmd');
+  atkTick();
+  $('cnt').textContent = canCnt; $('fresh').textContent = '0x' + hex(fresh, 4);
+  $('load').textContent = (S.phase === 4 ? 4.1 : 2.6 + rnd(.2)).toFixed(1) + '%';
+  const now = performance.now();
+  if (now - lastRate > 1000) { $('canRate').textContent = frames + ' fr/s'; frames = 0; lastRate = now; }
+}
+setInterval(canTick, 200);
+
+// ---------------- failure scenarios ----------------
+const FAIL = { ecg: false, can: false, net: false };
+const leadOff = () => FAIL.ecg || (S.live && S.liveV.lo === 1);   // real AD8232 lead-off flag when the SDM is connected
+function toggleFail(k, on, off) {
+  FAIL[k] = !FAIL[k]; canEvent(FAIL[k] ? on : off);
+  if (k === 'can' && FAIL.can) $('ecuSec').textContent = 'ECU: no authenticated frames > 300 ms → lease expired → driver control, hazards on';
+  if (k === 'can' && !FAIL.can) $('ecuSec').textContent = 'ECU security: authenticated · link restored';
+  if (FAIL[k] && sndOn) tone(440, 0, .3, .25, 'triangle');
+}
+
+// ---------------- CAN attack demonstration ----------------
+// 5: attacker node injects forged CG_CMD "MRM" frames (no key -> wrong MAC)
+// 6: attacker replays a previously captured valid CG_CMD (old freshness value)
+const ATK = { mode: null, left: 0, rej: 0, macFails: 0, degraded: false, lastT: 0 };
+function attack(mode) {
+  ATK.mode = mode; ATK.left = 30; ATK.lastT = performance.now();
+  canEvent(mode === 'spoof' ? 'attacker node: injecting forged CG_CMD (MRM)' : 'attacker node: replaying captured CG_CMD');
+}
+function atkTick() {
+  if (!ATK.mode) return;
+  for (let i = 0; i < 2 && ATK.left > 0; i++, ATK.left--) {
+    ATK.rej++; ATK.lastT = performance.now();
+    if (ATK.mode === 'spoof') { ATK.macFails++; canRow(0x0A1, 'CG_CMD · forged', [0x04, 0x01, 0x01, Math.random() * 256 | 0], 'atk', '✗ MAC'); }
+    else canRow(0x0A1, 'CG_CMD · replay', [0x04, 0x01, 0x01, 0x2C], 'atk', '✗ stale');
+    if (ATK.macFails >= 8 && !ATK.degraded) {
+      ATK.degraded = true; canEvent('ECU → SECURITY-DEGRADED (8 MAC failures)');
+      if (sndOn) { CHIME.alert(); setTimeout(() => sayNow('Warning. Vehicle network attack detected. Automated takeover is disabled. Please keep control of the vehicle.'), 1600); }
+    }
+  }
+  if (ATK.left <= 0) { canEvent('attack ended · vehicle did not react'); ATK.mode = null; }
+  $('macFail').textContent = ATK.rej; $('macFail').style.color = ATK.rej ? 'var(--bad)' : '';
+  const e = $('ecuSec');
+  e.textContent = ATK.degraded ? `ECU security: SECURITY-DEGRADED · ${ATK.rej} frames rejected · driver warned · automated takeover disabled`
+    : `ECU security: ${ATK.mode ? 'under attack' : 'authenticated'} · ${ATK.rej} frames rejected · vehicle ignored them`;
+  e.style.borderLeftColor = ATK.rej ? 'var(--bad)' : 'var(--ok)';
+}
+
+// ---------------- camera ----------------
+function camClear() { $('cam').querySelectorAll('video,img').forEach(e => e.remove()); }
+$('btnUrl').onclick = () => {
+  const u = $('camUrl').value.trim(); if (!u) return;
+  camClear(); const img = document.createElement('img'); img.src = u;
+  img.onerror = () => { $('camState').textContent = 'stream not reachable'; img.remove(); };
+  $('cam').prepend(img); $('camPh').style.display = 'none'; $('camState').textContent = 'Pi stream'; document.querySelector('.camctl').style.display = 'none';
+};
+$('btnWebcam').onclick = async () => {
+  try {
+    const st = await navigator.mediaDevices.getUserMedia({ video: true });
+    camClear(); const v = document.createElement('video'); v.autoplay = true; v.muted = true; v.playsInline = true; v.srcObject = st;
+    $('cam').prepend(v); $('camPh').style.display = 'none'; $('camState').textContent = 'live'; document.querySelector('.camctl').style.display = 'none';
+  } catch (e) { $('camState').textContent = 'camera blocked'; }
+};
+
+// ---------------- live SDM over USB (Web Serial) ----------------
+$('btnSerial').onclick = async () => {
+  if (!('serial' in navigator)) { alert('Use Chrome or Edge on a PC for USB.'); return; }
+  try {
+    const port = await navigator.serial.requestPort(); await port.open({ baudRate: 115200 });
+    S.live = true; $('src').textContent = 'live';
+    const rd = port.readable.pipeThrough(new TextDecoderStream()).getReader(); let acc = '';
+    for (;;) {
+      const { value, done } = await rd.read(); if (done) break; acc += value;
+      let i; while ((i = acc.indexOf('\n')) >= 0) {
+        const line = acc.slice(0, i); acc = acc.slice(i + 1);
+        for (const part of line.split(',')) { const [k, v] = part.split(':'); const n = parseFloat(v); if (k && !isNaN(n)) S.liveV[k.trim()] = n; }
+        sqDetect();
+      }
+    }
+  } catch (e) { S.live = false; $('src').textContent = 'model'; }
+};
+$('blend').oninput = e => { S.blend = e.target.value / 100; $('blendV').textContent = e.target.value + '%'; };
+
+// ---------------- controls ----------------
+$('b1').onclick = () => setScenario('normal');
+$('b2').onclick = () => setScenario('stroke');
+$('b3').onclick = () => setScenario('hypo');
+$('b4').onclick = () => setScenario('stroke', true);
+$('bR').onclick = () => { Object.assign(FAIL, { ecg: false, can: false, net: false }); setScenario('normal'); $('canlog').innerHTML = ''; canCnt = 0; Object.assign(ATK, { mode: null, left: 0, rej: 0, macFails: 0, degraded: false }); atkTick(); $('ecuSec').textContent = 'ECU security: authenticated · 0 frames rejected'; $('ecuSec').style.borderLeftColor = 'var(--ok)'; $('macFail').textContent = '0'; $('macFail').style.color = ''; };
+$('b5').onclick = () => attack('spoof');
+$('b7').onclick = () => toggleFail('ecg', 'SDM: ECG lead-off detected', 'SDM: ECG leads OK');
+$('b8').onclick = () => toggleFail('can', 'CAN link lost (no frames)', 'CAN link restored');
+$('b9').onclick = () => toggleFail('net', '5G uplink down', '5G uplink restored');
+$('b6').onclick = () => attack('replay');
+addEventListener('keydown', e => {
+  const k = e.key.toLowerCase();
+  if (k === '1') $('b1').click(); if (k === '2') $('b2').click(); if (k === '3') $('b3').click();
+  if (k === '4') $('b4').click(); if (k === 'r') $('bR').click();
+  if (k === 'h') $('ops').classList.toggle('show');
+  if (k === '5') $('b5').click(); if (k === '6') $('b6').click();
+  if (k === '7') $('b7').click(); if (k === '8') $('b8').click(); if (k === '9') $('b9').click();
+});
+
+// ---------------- main loop ----------------
+let last = performance.now();
+function frame(now) {
+  const dt = Math.min(.1, (now - last) / 1000); last = now;
+  const n = Math.round(dt * FS); for (let i = 0; i < n; i++) sample(1 / FS);
+  update(dt); draw(); requestAnimationFrame(frame);
+}
+requestAnimationFrame(frame);
+</script>
+</body>
+</html>

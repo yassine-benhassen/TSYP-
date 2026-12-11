@@ -16,6 +16,8 @@ signed message.
 
 ## What is real, acted, replayed, simulated
 
+This table is the designed system. **The demo video uses a simpler set-up (RC-driven car, scripted dashboard): see [demo/README.md](demo/README.md) for exactly what is live, scripted or simulated in the video.**
+
 | Part | Status |
 |---|---|
 | Sensors on the steering wheel (AD8232 ECG, 2 x FSR402 grips, Grove GSR, MPU-6050), INMP441 microphone, Pi Camera | **real** hardware and signals |
