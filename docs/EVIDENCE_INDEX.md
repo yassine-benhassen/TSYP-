@@ -66,3 +66,10 @@ not a statistic).
 | DBC matches the C frame layouts | `tests/test_dbc.py` |
 
 Test counts and pass/fail are in the CI log of each commit; they are not results.
+
+## Software-in-the-loop results (reproducible now)
+
+| Paper claim | File | Command |
+|---|---|---|
+| Forged / counter-aware forged / replayed / tampered frames rejected, SECURITY-DEGRADED at the 8th MAC failure, lease 300 ms, link-loss rule per phase | `results/sil_security.json` | `python -m tools.sil_bench` |
+| No false escalation on normal drives, stroke and hypoglycemia confirmed with class, latency onset→s3, real-time factor (synthetic inputs) | `results/sil_detection.json` | `python -m tools.sil_bench` |

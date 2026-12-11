@@ -1,0 +1,77 @@
+{
+  "what": "native protocol library (same C as the ESP32 firmware), software-in-the-loop",
+  "trials": 2000,
+  "seed": 2026,
+  "legit_frames_accepted": {
+    "k": 40000,
+    "n": 40000,
+    "rate": 1.0,
+    "ci95": [
+      0.999908,
+      1.0
+    ]
+  },
+  "replayed_frames_rejected": {
+    "k": 2000,
+    "n": 2000,
+    "rate": 1.0,
+    "ci95": [
+      0.998157,
+      1.0
+    ]
+  },
+  "tampered_frames_rejected": {
+    "k": 2000,
+    "n": 2000,
+    "rate": 1.0,
+    "ci95": [
+      0.998157,
+      1.0
+    ]
+  },
+  "forged_frames_rejected": {
+    "k": 32000,
+    "n": 32000,
+    "rate": 1.0,
+    "ci95": [
+      0.999885,
+      1.0
+    ]
+  },
+  "forged_counter_aware_rejected": {
+    "k": 32000,
+    "n": 32000,
+    "rate": 1.0,
+    "ci95": [
+      0.999885,
+      1.0
+    ]
+  },
+  "security_degraded_latched_exactly_at_8th_mac_fail": {
+    "k": 2000,
+    "n": 2000,
+    "rate": 1.0,
+    "ci95": [
+      0.998157,
+      1.0
+    ]
+  },
+  "mac_fail_limit": 8,
+  "lease_expires_after_ms": 300,
+  "lease_configured_ms": 300,
+  "link_loss_action_by_phase": {
+    "IDLE": "NONE",
+    "ADVISORY": "DRIVER_CONTROL",
+    "VERIFY": "DRIVER_CONTROL",
+    "MRM_DECEL": "COMPLETE_STOP",
+    "POSITIONING": "COMPLETE_STOP",
+    "STANDSTILL": "COMPLETE_STOP",
+    "CANCEL": "DRIVER_CONTROL"
+  },
+  "frames_checked_per_s_host": 243462,
+  "host": {
+    "python": "3.13.18",
+    "machine": "x86_64",
+    "cpus": 4
+  }
+}

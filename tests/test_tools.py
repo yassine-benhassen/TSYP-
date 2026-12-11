@@ -90,3 +90,13 @@ def test_live_monitor_parser() -> None:
     assert parse_line("# CabinGuard sensor monitor: ADS1115 ok") is None
     assert parse_line("ecg:20") is None          # incomplete line
     assert parse_line("ecg:x,lo:0") is None      # garbage
+
+
+def test_sil_security_smoke() -> None:
+    from tools.sil_bench import security
+    r = security(5, seed=1)
+    assert r["legit_frames_accepted"]["rate"] == 1.0
+    for k in ("replayed_frames_rejected", "tampered_frames_rejected", "forged_frames_rejected",
+              "forged_counter_aware_rejected", "security_degraded_latched_exactly_at_8th_mac_fail"):
+        assert r[k]["rate"] == 1.0, k
+    assert r["lease_expires_after_ms"] == r["lease_configured_ms"]

@@ -58,7 +58,7 @@ firmware/sdm/       sensor ESP32-S3 / SDM (PlatformIO, Arduino); lib/sdm_logic i
 firmware/car-ecu/   car ESP32-S3 / vehicle ECU; lib/ecu_logic is portable C
 firmware/common/    board glue shared by both firmwares (MCP2515, RNG, log lines)
 firmware/tests/     component test sketch per board
-firmware/secrets/   where the generated CAN master key goes (never committed)
+firmware/secrets/   CAN master key: a public demo key for quick access (see docs/KEYS.md)
 pi/                 Raspberry Pi software (python -m pi run | enrol | replay)
 psap/               key generation and the simulated emergency service
 attacker/           capture, replay, forge and flood on can0
