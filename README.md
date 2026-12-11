@@ -158,11 +158,6 @@ pi/                 Raspberry Pi software:
 
 psap/               Emergency-service receiver and key generation
 
-vision/             Computer-vision module (face droop, gaze, eyes, head, hands on wheel),
-                    feeds the Pi pipeline over UDP (pi/dms_bridge.py)
-
-demo/               Demo dashboard, RC car sketch and the demo set-up (demo/README.md)
-
 attacker/           CAN capture, replay, forge and flood utilities
 
 tools/              Data processing, results, confidence intervals,
@@ -285,7 +280,6 @@ python -m tools.analytical
 | [Safety and Limitations](docs/SAFETY_AND_LIMITATIONS.md) | Safety mechanisms and technical limitations |
 | [Assumptions](docs/ASSUMPTIONS.md) | System assumptions and design decisions |
 | [Demo Video](docs/DEMO_VIDEO.md) | Project demonstration |
-| [Demo set-up](demo/README.md) | What is live, scripted or emulated in the demo video |
 
 ## Licence
 
