@@ -47,9 +47,9 @@ static const sdm_cfg_t SCFG = {
 };
 
 static const ecu_cfg_t ECFG = {
-    .cruise_pwm = 200, .spinup_ms = 400, .decel_pwm_per_s = 40, .creep_pwm = 120, .steer_pwm = 40,
+    .cruise_pwm = 200, .spinup_ms = 400, .decel_pwm_per_s = 40, .creep_pwm = 120, .steer_pwm = 40, .min_wheel_pwm = 90,
     .shift_pwm = 50, .shoulder_clear_cm = 30, .shoulder_clear_n = 3, .shoulder_wait_ms = 5000,
-    .shift_timeout_ms = 6000, .curb_line_edges = 2, .horn_burst_ms = 500, .horn_gap_ms = 500,
+    .shift_timeout_ms = 6000, .offroad_confirm_ms = 100, .horn_burst_ms = 500, .horn_gap_ms = 500,
     .horn_period_ms = 5000, .horn_standstill_ms = 30000, .blink_half_ms = 400, .hello_ms = 500,
 };
 
@@ -69,7 +69,7 @@ typedef struct {
     uint32_t prompt_end;      /**< simulated playback end, 0 = idle */
     uint8_t prompts_played;
     int side_cm;
-    bool ir_right;
+    bool off_road;            /**< both IR sensors see the light floor (car on the shoulder) */
     bool drop_bus;            /**< SDM frames do not reach the ECU */
 } sim_t;
 
@@ -152,7 +152,7 @@ static void sim_run(sim_t *w, uint32_t ms)
             sdm_on_speech(&w->sdm, out.mic_attempt, w->speech, w->now);
         }
 
-        ecu_in_t ei = {w->now, false, w->ir_right, (int16_t)w->side_cm, false};
+        ecu_in_t ei = {w->now, !w->off_road, !w->off_road, (int16_t)w->side_cm, false};
         ecu_out_t eo;
         ecu_step(&w->ecu, &ei, &eo);
         bus(w);
@@ -205,12 +205,8 @@ static void test_stroke_end_to_end(void)
     /* the car completes the stop on the shoulder */
     sim_run(&w, 3000);
     CHECK_EQ(w.ecu.phase, CG_PHASE_POSITIONING);
-    w.ir_right = true;
-    sim_run(&w, 100);
-    w.ir_right = false;
+    w.off_road = true; /* the car reaches the light floor beside the road */
     sim_run(&w, 200);
-    w.ir_right = true;
-    sim_run(&w, 100);
     CHECK_EQ(w.ecu.phase, CG_PHASE_STANDSTILL);
     CHECK_EQ(w.ecu.stop, CG_STOP_SHOULDER);
     sim_run(&w, 300);

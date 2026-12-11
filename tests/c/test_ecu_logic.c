@@ -37,9 +37,9 @@ static void det_rng(uint8_t *out, size_t n)
 }
 
 static const ecu_cfg_t CFG = {
-    .cruise_pwm = 200, .spinup_ms = 400, .decel_pwm_per_s = 40, .creep_pwm = 120, .steer_pwm = 40,
+    .cruise_pwm = 200, .spinup_ms = 400, .decel_pwm_per_s = 40, .creep_pwm = 120, .steer_pwm = 40, .min_wheel_pwm = 90,
     .shift_pwm = 50, .shoulder_clear_cm = 30, .shoulder_clear_n = 3, .shoulder_wait_ms = 5000,
-    .shift_timeout_ms = 6000, .curb_line_edges = 2, .horn_burst_ms = 500, .horn_gap_ms = 500,
+    .shift_timeout_ms = 6000, .offroad_confirm_ms = 100, .horn_burst_ms = 500, .horn_gap_ms = 500,
     .horn_period_ms = 5000, .horn_standstill_ms = 30000, .blink_half_ms = 400, .hello_ms = 500,
 };
 
@@ -144,7 +144,7 @@ static void test_no_session_and_hello(void)
     sdm_sim_t s;
     uint32_t now;
     reset(&e, &s, &now);
-    ecu_in_t in = {now, false, false, 100, false};
+    ecu_in_t in = {now, true, true, 100, false};
     ecu_out_t out;
     ecu_step(&e, &in, &out);
     ecu_frame_t f;
@@ -166,16 +166,21 @@ static void test_stroke_shoulder_stop(void)
     uint32_t now;
     reset(&e, &s, &now);
     enter_mrm(&e, &s, &now);
-    ecu_in_t in = {now, false, false, 100, false};
+    ecu_in_t in = {now, true, true, 100, false};
     ecu_out_t out;
 
     run(&e, &s, CG_PHASE_MRM_DECEL, &in, &now, 400, &out);
     CHECK(out.pwm_left > 150 && out.pwm_right > 150);
-    /* lane keeping: left IR on tape -> steer right */
-    in.ir_left = true;
+    /* lane keeping on the black road: left sensor off the road -> steer right, gently */
+    in.ir_left = false;
     run(&e, &s, CG_PHASE_MRM_DECEL, &in, &now, 20, &out);
     CHECK(out.pwm_left > out.pwm_right);
-    in.ir_left = false;
+    CHECK(out.pwm_right >= 90);
+    in.ir_left = true;
+    in.ir_right = false;
+    run(&e, &s, CG_PHASE_MRM_DECEL, &in, &now, 20, &out);
+    CHECK(out.pwm_right > out.pwm_left);
+    in.ir_right = true;
 
     /* 200 -> 120 at 40 PWM/s takes 2 s */
     run(&e, &s, CG_PHASE_MRM_DECEL, &in, &now, 2100, &out);
@@ -194,17 +199,24 @@ static void test_stroke_shoulder_stop(void)
         CHECK(!out.led_left);
     }
     CHECK(right_only);
-    /* right IR crosses the lane line, then reaches the curb line */
-    in.ir_right = true;
-    run(&e, &s, CG_PHASE_POSITIONING, &in, &now, 100, &out);
+    /* the inner (right) wheel keeps spinning during the turn */
+    CHECK(out.pwm_right >= 90);
+    /* one sensor leaves the road: not yet the shoulder */
     in.ir_right = false;
     run(&e, &s, CG_PHASE_POSITIONING, &in, &now, 300, &out);
     CHECK_EQ(e.phase, CG_PHASE_POSITIONING);
-    in.ir_right = true;
-    run(&e, &s, CG_PHASE_POSITIONING, &in, &now, 40, &out);
+    /* both sensors off the road, but only briefly (< 100 ms): still moving */
+    in.ir_left = false;
+    run(&e, &s, CG_PHASE_POSITIONING, &in, &now, 60, &out);
+    in.ir_left = true;
+    run(&e, &s, CG_PHASE_POSITIONING, &in, &now, 20, &out);
+    CHECK_EQ(e.phase, CG_PHASE_POSITIONING);
+    /* both off the road for 100 ms: on the shoulder */
+    in.ir_left = false;
+    run(&e, &s, CG_PHASE_POSITIONING, &in, &now, 140, &out);
     CHECK_EQ(e.phase, CG_PHASE_STANDSTILL);
     CHECK_EQ(e.stop, CG_STOP_SHOULDER);
-    CHECK(saw("curb line reached -> stop on shoulder"));
+    CHECK(saw("left the road -> stop on shoulder"));
     run(&e, &s, CG_PHASE_STANDSTILL, &in, &now, 400, &out);
     CHECK(out.brake);
     CHECK_EQ(out.pwm_left, 0);
@@ -235,7 +247,7 @@ static void test_shoulder_occupied_and_fault(void)
     uint32_t now;
     reset(&e, &s, &now);
     enter_mrm(&e, &s, &now);
-    ecu_in_t in = {now, false, false, 10, false}; /* something 10 cm to the right */
+    ecu_in_t in = {now, true, true, 10, false}; /* something 10 cm to the right */
     ecu_out_t out;
     run(&e, &s, CG_PHASE_MRM_DECEL, &in, &now, 2600, &out);
     CHECK_EQ(e.phase, CG_PHASE_POSITIONING);
@@ -265,6 +277,16 @@ static void test_shoulder_occupied_and_fault(void)
     CHECK_EQ(e.phase, CG_PHASE_STANDSTILL);
     CHECK_EQ(e.stop, CG_STOP_RIGHT_EDGE);
     CHECK(saw("shoulder sensor fault during move -> stop"));
+
+    /* the road edge is never found: stop with the line fault */
+    reset(&e, &s, &now);
+    enter_mrm(&e, &s, &now);
+    in.side_cm = 100;
+    run(&e, &s, CG_PHASE_MRM_DECEL, &in, &now, 2600, &out);
+    run(&e, &s, CG_PHASE_POSITIONING, &in, &now, 6200, &out);
+    CHECK_EQ(e.phase, CG_PHASE_STANDSTILL);
+    CHECK(saw("road edge not found -> stop"));
+    CHECK(e.faults & CG_FAULT_LINE);
 }
 
 static void test_gates_and_phase_rule(void)
@@ -298,7 +320,7 @@ static void test_lease_and_commit(void)
     reset(&e, &s, &now);
     connect(&e, &s, now);
     send_cmd(&e, &s, CG_PHASE_VERIFY, 3, true, now);
-    ecu_in_t in = {now, false, false, 100, false};
+    ecu_in_t in = {now, true, true, 100, false};
     ecu_out_t out;
     run(&e, NULL, CG_PHASE_VERIFY, &in, &now, 300, &out);
     CHECK_EQ(e.phase, CG_PHASE_VERIFY);
@@ -314,12 +336,9 @@ static void test_lease_and_commit(void)
     run(&e, NULL, CG_PHASE_MRM_DECEL, &in, &now, 3000, &out);
     CHECK(saw("lease expired after commit -> stop completes"));
     CHECK(e.phase == CG_PHASE_POSITIONING || e.phase == CG_PHASE_STANDSTILL);
-    in.ir_right = true;
-    run(&e, NULL, CG_PHASE_MRM_DECEL, &in, &now, 100, &out);
+    in.ir_left = false;
     in.ir_right = false;
-    run(&e, NULL, CG_PHASE_MRM_DECEL, &in, &now, 100, &out);
-    in.ir_right = true;
-    run(&e, NULL, CG_PHASE_MRM_DECEL, &in, &now, 100, &out);
+    run(&e, NULL, CG_PHASE_MRM_DECEL, &in, &now, 200, &out);
     CHECK_EQ(e.phase, CG_PHASE_STANDSTILL);
 }
 
@@ -379,7 +398,7 @@ static void test_override_and_cancel(void)
     uint32_t now;
     reset(&e, &s, &now);
     enter_mrm(&e, &s, &now);
-    ecu_in_t in = {now, false, false, 100, true};
+    ecu_in_t in = {now, true, true, 100, true};
     ecu_out_t out;
     run(&e, &s, CG_PHASE_MRM_DECEL, &in, &now, 40, &out);
     CHECK_EQ(e.phase, CG_PHASE_CANCEL);
@@ -401,7 +420,7 @@ static void test_horn_pattern(void)
     reset(&e, &s, &now);
     enter_mrm(&e, &s, &now);
     uint32_t t0 = e.t_phase;
-    ecu_in_t in = {now, false, false, 100, false};
+    ecu_in_t in = {now, true, true, 100, false};
     ecu_out_t out;
     int on_ms = 0;
     for (uint32_t t = 0; t < 5000; t += 20) {

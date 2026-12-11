@@ -16,7 +16,7 @@ void car_motors(int16_t left, int16_t right, bool brake);
 /** Non-blocking side ultrasonic; call every loop. Returns cm, US_OUT_OF_RANGE_CM, or -1 on fault. */
 int16_t car_side_cm(uint32_t now_ms);
 
-/** IR line sensors: true = over the tape. */
+/** IR sensors: true = over the black road. */
 void car_ir(bool *left, bool *right);
 
 /** Amber LEDs and buzzer. */

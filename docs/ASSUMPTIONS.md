@@ -17,7 +17,7 @@ Phase 2 numbers must come from `results/` (see EVIDENCE_INDEX.md).
 | A3 | The Pi reads the bus in listen-only mode and "cannot transmit" | The Pi's MCP2515 is also the attacker node | Listen-only in normal operation; `attacker/can_mode.sh attack` switches it to normal mode for the security demo only, standing in for a compromised node or an OBD dongle (threat T5) |
 | A4 | Vehicle signals 0x100-0x103 (steering, pedals, speed) from a simulator | The car has no such sensors | Not implemented. The steering angle comes from the MPU-6050 on the rim; speed and pedal signs are unavailable, so hypoglycemia relies on steering + eyes + autonomic signs |
 | A5 | Four safety frames | A nonce exchange needs frames | Two start-up frames added: 0x0A5 CG_KEYX_SDM and 0x0A6 CG_KEYX_ECU (PROTOCOL.md) |
-| A6 | Shift to the lane's right edge, or the shoulder if capable | Shoulder move only | The ECU reports SHOULDER or CENTERED; RIGHT_EDGE is used only when a move is interrupted (sensor fault, occupied, curb line not found) |
+| A6 | Shift to the lane's right edge, or the shoulder if capable | Shoulder move only | The ECU reports SHOULDER or CENTERED; RIGHT_EDGE is used only when a move is interrupted (sensor fault, occupied, road edge not found) |
 | A7 | "Idle" phase | "DRIVE" state | Same value (0) |
 | A8 | Separate SDM MCU with an FSR copy over UART | One ESP32-S3 is both the sensor board and the SDM | The squeeze is scored locally from the SDM's own grips; the Pi never sees a channel it could fake except speech |
 | A9 | Speaker-current sensing confirms that a prompt was played | No such circuit | "Delivered" = the prompt file exists and every sample reached the I2S DMA. Weaker; listed in SAFETY_AND_LIMITATIONS |
@@ -37,9 +37,14 @@ Phase 2 numbers must come from `results/` (see EVIDENCE_INDEX.md).
   parts but are not in the wiring PDF; their pins (SDM GPIO4, 5, 6, 15) are in WIRING.md
   and must be added to the PDF.
 - **Camera.** Pi Camera Module through picamera2; MediaPipe Face Mesh landmarks.
-- **Track.** Dark tape on a light floor: left lane line, right lane line, shoulder, curb
-  line. The right IR sensor sees the lane line and then the curb line (`CURB_LINE_EDGES 2`).
-  `IR_ON_TAPE_LEVEL` sets the module polarity.
+- **Track.** A black road on a light floor. On the road both IR sensors read black and the
+  car goes straight; a sensor that reads the light floor means the car is leaving the road on
+  that side, and it steers back. To reach the shoulder the car turns right until both sensors
+  read the light floor for 100 ms (`OFFROAD_CONFIRM_MS`), then stops. `IR_ON_ROAD_LEVEL` sets
+  the module polarity.
+- **Steering.** The car is 2WD front-wheel drive with a rear caster: turns are gentle wheel
+  speed differences and no wheel drops below `MRM_MIN_WHEEL_PWM`, so the inner wheel keeps
+  spinning (no pivot turns).
 - **Steering wheel.** Turns physically; the rim IMU's gyro axis along the column and the
   two accelerometer axes in the wheel plane are set in `pi/config.yaml` (`steering:`).
 

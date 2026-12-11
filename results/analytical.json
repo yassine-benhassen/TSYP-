@@ -1,0 +1,33 @@
+{
+  "note": "Analytical values computed from formulas; they are not measurements.",
+  "forgery": {
+    "mac_bits": 32,
+    "mac_fail_limit": 8,
+    "p_per_frame": 2.3283064365386963e-10,
+    "p_per_cycle_bound": 1.862645149230957e-09
+  },
+  "bus_load": {
+    "worst_case_frame_bits": 135,
+    "bitrate_bps": 500000,
+    "safety_frames_per_s": 31,
+    "safety_rates_hz": {
+      "CG_CMD": 10,
+      "CG_DETECT": 10,
+      "CG_SYNC": 1,
+      "CG_ECU_STATUS": 10
+    },
+    "safety_load_percent": 0.837
+  },
+  "stop": {
+    "speed_kmh": 100.0,
+    "decel_ms2": 2.0,
+    "time_s": 13.88888888888889,
+    "distance_m": 192.90123456790124,
+    "formula": "t = v / a, d = v^2 / (2 a), constant deceleration, jerk limit ignored"
+  },
+  "freshness": {
+    "window": 16,
+    "lost_frames_tolerated": 15,
+    "lease_ms": 300
+  }
+}
