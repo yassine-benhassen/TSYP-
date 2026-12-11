@@ -79,3 +79,9 @@ Test counts and pass/fail are in the CI log of each commit; they are not results
 | Paper claim | File | Command |
 |---|---|---|
 | Squeeze verification detected 9/10, median 0.61 s; ECG lead-off detected 8/8, median 0.92 s; 0 lead-off flags and 13 squeeze-detector triggers in 120 s of normal holding; right FSR and MPU-6050 not functional in this session | `results/sdm_hardware.json` (raw log `logs/trials_20261211_195740.log.gz`) | `python -m tools.sdm_trials logs/trials_20261211_195740.log.gz` |
+
+## Computer vision (measured on the Raspberry Pi 4, `vision/results/`)
+
+| Paper claim | File |
+|---|---|
+| Head drop alert 3/3 (3.1 s), face droop 3/3 (5.1 s), eyes closed 3/3 (3.6 s), one hand off 3/3 (9.9 s), gaze 2/3, driver not visible 3/3; 0 alerts in 2 min normal driving; 18 false alertness alerts looking down at the hands; 11.8-12 fps, 104-107 ms frame to output; hands-on-wheel 97-100 % of frames | `vision/results/README.md`, `guided_test_2026-12-11.csv`, `alerts_live_test_2026-12-11.csv` |

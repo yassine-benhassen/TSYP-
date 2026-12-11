@@ -238,3 +238,18 @@ python -m tools.figures
 ```bash
 python -m tools.ci_binomial 9 10
 ```
+
+## Computer-vision module (vision/)
+
+The driver camera runs in its own process and publishes its state over UDP to the Pi
+pipeline (`camera.source: dms_udp` in `pi/config.yaml`, port 5005):
+
+```bash
+cd vision && pip install -r requirements.txt     # on the Pi: scripts/install_pi.sh
+python main.py --config config_pi.yaml          # Pi 4 / Pi 5 with the Pi camera
+```
+
+Then start the Pi pipeline as usual; `pi/dms_bridge.py` turns each CV state into the
+FaceFrame the detectors use. Set `camera.source: picamera` to use the built-in
+`pi/vision.py` instead. The module's own tests: `cd vision && pytest -q` (needs mediapipe).
+Its live results on the Raspberry Pi 4 are in `vision/results/README.md`.

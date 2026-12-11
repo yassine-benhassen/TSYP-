@@ -1,0 +1,22 @@
+test,rep,action_start_vs_cue_s,detected,latency_from_action_s,confidence,note
+eyes_closed,1,-2.5,yes,2.9,0.97,
+eyes_closed,2,-2.6,yes,3.1,0.84,
+eyes_closed,3,-4.4,yes,4.7,0.84,
+head_drop,1,1.1,yes,3.0,1.00,face visible
+head_drop,2,-0.7,yes,3.1,0.28,face lost while head down
+head_drop,3,2.1,yes,3.2,0.00,face lost while head down
+face_droop,1,1.6,yes,5.1,0.90,
+face_droop,2,1.6,yes,5.1,0.90,
+face_droop,3,0.7,yes,5.0,0.90,
+right_hand_off,1,-1.2,yes,9.4,0.50,warning sign (needs a 2nd sign)
+right_hand_off,2,-3.4,yes,10.1,0.50,warning sign
+right_hand_off,3,-3.0,yes,10.1,0.50,warning sign
+gaze_side,1,1.4,yes,5.1,0.60,warning sign
+gaze_side,2,-2.7,no,,,gaze not held 5 s
+gaze_side,3,-0.4,yes,5.1,0.60,warning sign
+face_hidden,1,3.3,yes,5.1,,driver not visible
+face_hidden,2,-2.7,yes,4.9,,driver not visible
+face_hidden,3,-1.8,yes,4.9,,driver not visible
+left_hand_off,1-3,,not measurable,,,left zone unstable in learning -> unknown by design
+both_hands_off,1-3,,not measurable,,,needs the left hand
+normal_driving,120 s,,0 alerts,,,

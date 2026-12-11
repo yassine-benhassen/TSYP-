@@ -1,0 +1,155 @@
+# Raspberry Pi 4 configuration (used by scripts/run_pi.sh). Same as config.yaml except: camera.rotate,
+# processing.hand_every_n_frames = 5, arm.method = zones and arm.hand_zones of our camera mounting.
+# =============================================================================
+#  Driver Monitoring – Computer Vision module (TSYP VTS challenge)
+#  All thresholds live here. Angles in degrees, times in seconds.
+#  Conventions (driver's point of view, camera NOT mirrored):
+#    yaw   > 0  = driver turns head to THEIR LEFT
+#    pitch > 0  = head up,  pitch < 0 = head down (nod)
+#    "left"/"right" sides always mean the DRIVER's left/right.
+# =============================================================================
+
+camera:
+  source: auto          # auto | webcam | picamera | rpicam | <path to video file>
+  index: 0              # webcam index (laptop)
+  width: 640
+  height: 480
+  fps: 30
+  rotate: 0             # 0 | 90 | 180 | 270 - camera mounted sideways / upside down (Pi: 180)
+  realtime_video: false # when replaying a video file: true = real speed, false = as fast as possible
+
+models:
+  face: models/face_landmarker.task
+  hand: models/hand_landmarker.task
+
+processing:
+  hands_enabled: true
+  hand_every_n_frames: 5   # hand model is expensive on the Pi: run it every Nth frame
+  face_lost_reset_s: 1.0   # face missing longer than this -> blink/gaze/droop timers reset
+  face_missing_alert_s: 5.0 # no face this long -> "driver_not_visible" alert (slumped / camera blocked)
+  camera_fault_s: 1.0      # no frame this long -> publish a camera_fault heartbeat instead of going silent
+  camera_restart_s: 3.0    # no frame this long -> close and reopen the camera (hung driver/process)
+
+calibration:
+  # passive = NO instructions to the driver (default, for every new drive): the first few seconds of
+  #           normal driving give a rough baseline, then the 3 min learning (adaptation) refines it and
+  #           learns the hand zones. guided = the old prompted steps (look straight, close eyes, hands).
+  mode: passive
+  passive:
+    baseline_s: 5.0        # rough baseline from the first 5 s with the face visible
+    min_face_ratio: 0.5
+    max_yaw_std_deg: 15.0  # normal driving moves the head; only reject wild movement
+  file: calibration.json
+  neutral_s: 6.0         # "look straight at the road, relaxed face"
+  eyes_closed_s: 3.0     # "close your eyes" (set 0 to skip; a default ratio is used instead)
+  settle_s: 1.0          # ignore the first second of each phase (driver reacting to prompt)
+  min_face_ratio: 0.7    # at least 70 % of frames must contain a face
+  max_yaw_std_deg: 5.0   # driver must hold the head still
+
+# ------------------------------------------------------------- hypoglycemia --
+eyes:
+  closed_fraction: 0.8      # PERCLOS P80: eye counted closed when >= 80 % closed
+  perclos_window_s: 60
+  perclos_alert: 0.15       # PERCLOS above 15 % -> indicator active
+  perclos_min_coverage: 0.5 # need >= 50 % of the window filled before PERCLOS is trusted
+  blink_start_closure: 0.6  # hysteresis for blink start / end
+  blink_end_closure: 0.4
+  long_closure_s: 1.5       # eyes closed this long = microsleep: a SIGN (Euro NCAP microsleep: 1-2 s)
+  sleep_s: 3.0              # eyes closed this long = sleep: immediate ALERT (Euro NCAP sleep: >= 3 s)
+  blink_window_s: 60
+  default_closed_ear_ratio: 0.3  # used if the eyes-closed calibration is skipped
+
+nod:
+  down_deg: 15          # head pitched down >= 15 deg below baseline = "down"
+  recover_deg: 7        # back above -7 deg = recovered
+  max_nod_s: 3.0        # down + recovery within 3 s = one nod
+  head_drop_deg: 25     # head drop: pitch >= 25 deg below baseline (deeper than a glance at the radio)
+  drop_hysteresis_deg: 5  # head drop ends when back above -20 deg
+  head_down_s: 3.0      # head drop held this long -> immediate ALERT (matches Euro NCAP sleep 3 s)
+  window_s: 60
+  alert_per_min: 3     # nods per minute -> sign (3 = safer against road bumps)
+
+# ------------------------------------------------------------------- stroke --
+droop:
+  mouth_threshold: 0.020 # change of mouth-corner height asymmetry (fraction of eye-corner distance).
+                        # Measured on our recordings (pitch-corrected): normal driving p99 0.014,
+                        # acted droop 0.03-0.048. Personal value (learned) stays in 0.020-0.035
+  pitch_slope: 0.0012   # mouth-asymmetry shift per degree of head pitch (measured; re-learned per driver)
+  eye_threshold: 0.25   # change of relative eye-opening asymmetry (supporting sign)
+  smooth_s: 1.0         # rolling median
+  sustain_s: 3.0        # must persist this long to count as a stroke sign
+  alone_alert_s: 5.0    # PRIORITY sign: droop alone held this long -> stroke ALERT (team decision: 5 s)
+  max_yaw_deg: 20       # only measured when the face is roughly frontal
+  max_pitch_deg: 20
+
+gaze:
+  combined_deg: 20      # head + eye >= 20 deg ...
+  head_deg: 20          # ... or head alone >= 20 deg (CT cut-off ~20 deg for proximal occlusion)
+  sustain_s: 5.0
+  eye_gain: 2.4         # iris-offset -> eye angle (eye width / eyeball radius); tune if needed
+  signal_grace_s: 3.0   # keep suppressing for 3 s after the turn signal goes off
+  signal_must_match_side: false  # false = ANY turn signal suppresses the gaze rule
+
+arm:
+  method: zones         # landmarks = MediaPipe hand model + wheel_roi (hands fully visible)
+                        # zones     = learn the 2 hand zones in calibration (camera sees only the rim edge)
+  zone_calibration_s: 4.0   # zones: length of the "hands on" and "hands off" calibration steps
+  zone_unknown_factor: 2.0  # zones: zone unlike both references (light changed / blocked) -> unknown
+  zone_k: 4.0           # passive: zone "off" when it differs from its learned normal look by > median + k SD
+  zone_max_thr: 40.0    # passive: a learned limit above this = the zone kept changing while learning (camera
+                        # moved, hand rarely there) -> that hand stays unknown instead of never "off"
+  zone_min_thr: 12.0    # passive: lower limit of that distance (Lab units; Pi data: normal p90 <= 8.5, arm dropped 15-21)
+  hand_zones: {right: [0.04, 0.79, 0.19, 0.87], left: [0.83, 0.58, 0.97, 0.75]}  # Pi camera, angle of 2026-12-11 night: where each hand grips the rim (found from labelled frames). MUST be redone if the camera moves.
+                        # zones: optional fixed zones {right: [x1,y1,x2,y2] | null, left: ...} (fractions of the
+                        # camera image, not mirrored). null side = hand not visible to the camera -> unknown
+  off_s: 10.0           # one hand off the wheel this long  -> stroke sign (one-handed driving is normal)
+  both_off_s: 10.0      # BOTH hands off this long          -> stroke ALERT on its own (UN R79 warns at 15 s)
+  wheel_roi: [0.10, 0.55, 0.90, 1.00]  # x1, y1, x2, y2 (fraction of image). Press 'r' to draw it.
+  hand_stale_s: 1.0     # hand result older than this = unknown
+
+# --------------------------------------------------------------- adaptation --
+# After calibration, learn THIS driver's normal driving for learn_s, then set personal thresholds:
+#   personal = clip(normal level + k_sigma x robust SD, standard value above, ceiling below)
+# The collapse rules (eyes closed 3 s, head drop, both hands off, driver not visible) stay active
+# while learning; the other signs start after it. See dms/adaptation.py.
+adaptation:
+  enabled: true
+  learn_s: 180              # 3 min of normal driving
+  k_sigma: 3.0
+  min_face_ratio: 0.5       # face needed in >= 50 % of the frames (else learning is extended, max 2x)
+  max_pose_shift_deg: 15    # re-centre the head baseline on the driving posture by at most this
+  max_pitch_slope: 0.003    # limit of the learned mouth-vs-head-pitch slope (per degree)
+  ceilings:                 # personal thresholds can never go above these
+    eyes:  {perclos_alert: 0.25}
+    nod:   {down_deg: 22, head_drop_deg: 35}
+    gaze:  {head_deg: 30, combined_deg: 30}
+    droop: {mouth_threshold: 0.035, eye_threshold: 0.40}
+
+# --------------------------------------------------------------- confidence --
+# Per-group confidence 0..1 = noisy-OR of the signs' evidence x data quality (see dms/assess.py).
+confidence:
+  min_fps: 8.0              # data quality is reduced below this frame rate (Pi 4 runs ~8 fps)
+  uncertain_below: 0.5      # quality below this -> "uncertain": true
+  side_conflict_factor: 0.6 # stroke signs pointing to different hemispheres -> confidence x 0.6
+
+# ------------------------------------------------------------------- output --
+alerts:
+  hold_s: 3.0           # keep an alert on at least 3 s (no flicker)
+  stroke_min_signs: 2   # FAST logic: >= 2 stroke signs together = stroke alert
+
+turn_signal:
+  mode: keyboard        # keyboard | gpio | none   (keyboard: a = left, d = right, s = off)
+  gpio_left: 17         # BCM pins, switch to GND
+  gpio_right: 27
+
+output:
+  udp_enabled: true     # JSON state sent to the fusion module / other sensors
+  udp_host: 127.0.0.1
+  udp_port: 5005
+  rate_hz: 10
+  jsonl_path: null      # e.g. logs/run.jsonl  (or use --log on the command line)
+
+display:
+  enabled: true
+  mirror: true          # mirror ONLY the preview (like a selfie); processing is never mirrored
+  draw_landmarks: true

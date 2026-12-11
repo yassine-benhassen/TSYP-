@@ -58,10 +58,16 @@ class App:
                                                           self.on_prompt, self.on_audio), self.clock)
         self.camera = None
         if camera and cfg.camera.enabled:
-            from .vision import Camera
-
             c = cfg.camera
-            self.camera = Camera(int(c.width), int(c.height), int(c.fps), bool(c.mirror), self.on_face, self.clock)
+            if c.get("source", "picamera") == "dms_udp":   # vision/ CV module running as its own process
+                from .dms_bridge import DmsReceiver
+
+                self.camera = DmsReceiver(int(c.get("dms_port", 5005)), self.on_face, self.clock)
+            else:
+                from .vision import Camera
+
+                self.camera = Camera(int(c.width), int(c.height), int(c.fps), bool(c.mirror), self.on_face,
+                                     self.clock)
         self.canmon = None
         if can and cfg.can.enabled:
             from .can_monitor import CanMonitor

@@ -63,6 +63,8 @@ firmware/tests/     component test sketch per board
 firmware/secrets/   CAN master key: a public demo key for quick access (see docs/KEYS.md)
 pi/                 Raspberry Pi software (python -m pi run | enrol | replay)
 psap/               key generation and the simulated emergency service
+vision/             computer-vision module (driver camera: face droop, gaze, eyes, head, hands on wheel);
+                    runs as its own process and feeds the Pi pipeline over UDP (pi/dms_bridge.py)
 attacker/           capture, replay, forge and flood on can0
 tools/              logs -> results, exact intervals, figures, analytical values, keys, prompts
 tests/              pytest suite + tests/c (native C tests of protocol and both logic libraries)
