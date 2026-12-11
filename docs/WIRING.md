@@ -33,7 +33,7 @@ through one ADS1115 on I2C; USB to the Raspberry Pi (power and data).
 | Left motor speed / direction | 15 / 4, 5 | L298N ENA / IN1, IN2 (OUT1/OUT2 -> left motor) |
 | Right motor speed / direction | 16 / 6, 7 | L298N ENB / IN3, IN4 (OUT3/OUT4 -> right motor) |
 | Ultrasonic TRIG / ECHO | 8 / 9 | HC-SR04 side-right; ECHO through 1 kOhm series, 2 kOhm to GND (3.3 V max) |
-| IR line left / right | 11 / 12 | TCRT5000 D0 outputs (front corners, 3-8 mm above the floor, VCC 3V3, tune each pot on the tape) |
+| IR line left / right | 11 / 12 | TCRT5000 D0 outputs (front corners, 3-8 mm above the floor, VCC 3V3, tune each pot so the black road and the light floor read differently) |
 | MCP2515 SCK / SI / SO / CS / INT | 17 / 18 / 13 / 10 / 39 | SO and INT through 1k/2k dividers; VCC 5 V; J1 ON (car terminator) |
 | Amber LED left / right | 14 / 21 | GPIO -> 330 Ohm -> LED -> GND; hazards; right alone = indicator |
 | Horn / chimes | 41 | 5 V active buzzer + direct to the GPIO, - to GND (run at 3.3 V, no transistor) |

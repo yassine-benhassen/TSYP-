@@ -30,7 +30,8 @@
 // ---- 2 x TCRT5000 IR line sensors (D0 outputs)
 #define PIN_IR_L 11
 #define PIN_IR_R 12
-#define IR_ON_TAPE_LEVEL HIGH    // D0 level over the dark tape; flip if your modules differ
+#define IR_ON_ROAD_LEVEL HIGH    // D0 level over the black road; flip if your modules differ
+// Track: black road (both sensors read black -> straight), light floor beside it = shoulder.
 
 // ---- MCP2515 #2 (SO and INT through 1k/2k dividers)
 #define PIN_CAN_SCK 17
@@ -56,13 +57,14 @@
 #define MRM_SPINUP_MS 400          // reach that speed from rest
 #define MRM_DECEL_PWM_PER_S 40     // gentle ramp, about 2 s from cruise to creep
 #define MRM_CREEP_PWM 120          // positioning speed (just above stall)
-#define MRM_STEER_PWM 40           // lane-keeping correction
-#define MRM_SHIFT_PWM 50           // wheel difference while moving onto the shoulder
+#define MRM_STEER_PWM 25           // lane-keeping correction (gentle: FWD car, rear caster)
+#define MRM_MIN_WHEEL_PWM 90       // no wheel below this while moving: the inner wheel keeps spinning
+#define MRM_SHIFT_PWM 25           // gentle right turn onto the shoulder
 #define SHOULDER_CLEAR_CM 30       // side distance above this = shoulder clear
 #define SHOULDER_CLEAR_N 3         // consecutive clear pings required
 #define SHOULDER_WAIT_MS 5000      // occupied longer than this -> stop in lane
-#define SHIFT_TIMEOUT_MS 6000      // curb line not found -> stop
-#define CURB_LINE_EDGES 2          // right IR: lane line, then curb line
+#define SHIFT_TIMEOUT_MS 6000      // road edge not found -> stop
+#define OFFROAD_CONFIRM_MS 100     // both sensors off the black road this long = on the shoulder
 #define HORN_BURST_MS 500          // two 0.5 s bursts ...
 #define HORN_GAP_MS 500
 #define HORN_PERIOD_MS 5000        // ... every 5 s

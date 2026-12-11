@@ -1,0 +1,199 @@
+{
+  "what": "real hardware bench trials, sensor board (sdm_monitor sketch), one subject",
+  "log": "logs/trials_20261211_195740.log.gz",
+  "samples": 165197,
+  "duration_s": 660.8,
+  "sample_rate_hz": 250.0,
+  "sensor_health": {
+    "ecg": {
+      "min": 0.0,
+      "max": 4095.0,
+      "carries_data": true
+    },
+    "gsr": {
+      "min": 1292.0,
+      "max": 16577.0,
+      "carries_data": true
+    },
+    "fsrL": {
+      "min": -1.0,
+      "max": 25885.0,
+      "carries_data": true
+    },
+    "fsrR": {
+      "min": -18.0,
+      "max": 841.0,
+      "carries_data": true
+    },
+    "ax": {
+      "min": 0.0,
+      "max": 0.0,
+      "carries_data": false
+    },
+    "ay": {
+      "min": 0.0,
+      "max": 0.0,
+      "carries_data": false
+    },
+    "az": {
+      "min": 0.0,
+      "max": 0.0,
+      "carries_data": false
+    },
+    "gx": {
+      "min": 0.0,
+      "max": 0.0,
+      "carries_data": false
+    },
+    "gy": {
+      "min": 0.0,
+      "max": 0.0,
+      "carries_data": false
+    },
+    "gz": {
+      "min": 0.0,
+      "max": 0.0,
+      "carries_data": false
+    },
+    "mic": {
+      "min": 0.0,
+      "max": 0.0,
+      "carries_data": false
+    }
+  },
+  "fsr_right_peak_vs_left": 0.032,
+  "squeeze": {
+    "detected_2_squeezes": {
+      "k": 9,
+      "n": 10,
+      "rate": 0.9,
+      "ci95": [
+        0.555,
+        0.997
+      ]
+    },
+    "latency_cue_to_first_s": {
+      "median": 0.61,
+      "min": 0.52,
+      "max": 0.93
+    },
+    "trials": [
+      {
+        "baseline": 24523,
+        "squeezes": 0,
+        "detected": false
+      },
+      {
+        "baseline": 32,
+        "squeezes": 2,
+        "detected": true
+      },
+      {
+        "baseline": 34,
+        "squeezes": 2,
+        "detected": true
+      },
+      {
+        "baseline": 14,
+        "squeezes": 3,
+        "detected": true
+      },
+      {
+        "baseline": 7,
+        "squeezes": 2,
+        "detected": true
+      },
+      {
+        "baseline": 7,
+        "squeezes": 2,
+        "detected": true
+      },
+      {
+        "baseline": 11092,
+        "squeezes": 2,
+        "detected": true
+      },
+      {
+        "baseline": 18148,
+        "squeezes": 2,
+        "detected": true
+      },
+      {
+        "baseline": 18,
+        "squeezes": 2,
+        "detected": true
+      },
+      {
+        "baseline": 17806,
+        "squeezes": 2,
+        "detected": true
+      }
+    ]
+  },
+  "leadoff": {
+    "detected": {
+      "k": 8,
+      "n": 8,
+      "rate": 1.0,
+      "ci95": [
+        0.631,
+        1.0
+      ]
+    },
+    "latency_cue_to_flag_s": {
+      "median": 0.92,
+      "min": 0.77,
+      "max": 2.1
+    },
+    "recovery_after_reattach_s": {
+      "median": 0.74
+    },
+    "note": "latency includes the subject's reaction to the cue"
+  },
+  "weak_right_hand": {
+    "evaluable": false,
+    "trials": [
+      {
+        "right_before": 8,
+        "right_during": 8,
+        "left_before": 8964,
+        "left_during": 7
+      },
+      {
+        "right_before": 49,
+        "right_during": 6,
+        "left_before": 23083,
+        "left_during": 20958
+      },
+      {
+        "right_before": 19,
+        "right_during": 6,
+        "left_before": 23642,
+        "left_during": 22731
+      },
+      {
+        "right_before": 20,
+        "right_during": 5,
+        "left_before": 23541,
+        "left_during": 22271
+      },
+      {
+        "right_before": 19,
+        "right_during": 6,
+        "left_before": 23474,
+        "left_during": 22365
+      }
+    ],
+    "note": "right FSR peaks far below the left one (bad contact or divider): a right-hand drop cannot be measured"
+  },
+  "normal_holding": {
+    "seconds": 120,
+    "squeeze_detector_triggers": 13,
+    "leadoff_flags": 0
+  },
+  "tremor": {
+    "trials": 5,
+    "evaluable": false,
+    "note": "MPU-6050 read all zeros during the session (not detected)"
+  }
+}
