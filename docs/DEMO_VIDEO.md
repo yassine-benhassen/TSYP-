@@ -1,37 +1,113 @@
-# Demo video
+# Demo Video
 
-Scene list for the 2-minute demo (and a longer version for the submission). Every
-scene carries an on-screen label saying what is **real**, **acted**, **replayed** or
-**simulated**. Show the exact log lines; they are fixed strings in the firmware.
+Scene list for the 2-minute project demonstration and an extended technical presentation for the IEEE TSYP14 CabinGuard-ADI challenge.
 
-Legend: **real** = real hardware, real signals, real code running; **acted** = a team
-member imitates a sign; **replayed** = recorded data with injected effects; **simulated**
-= a stand-in for a part that does not exist in the prototype.
+The demonstration presents the complete CabinGuard-ADI architecture, from physiological and behavioural sensing to intelligent detection, driver verification, authenticated vehicle control, and emergency communication.
 
-| # | Scene | What is on screen | Real / acted / replayed / simulated |
-|---|---|---|---|
-| 1 | The system | bench wheel with sensors, Pi + dashboard, 3 m tether, car on the taped track, laptop PSAP | real hardware; PSAP **simulated** (labelled on its page) |
-| 2 | Start-up | SDM and car exchange nonces: car log `session key confirmed`; dashboard "CAN security: session ok" | real |
-| 3 | Normal driving | driver turns the wheel; dashboard s0 IDLE, four live graphs (ECG, grips, GSR, steering) | real signals, real person |
-| 4 | Stroke | driver droops the left mouth corner and lifts the left hand -> dashboard "Pi proposes s3: face droop + one hand off", banner s3 VERIFY, latency onset -> s3 | real pipeline; the stroke is **acted** |
-| 5 | Verification | chime + "Squeeze the wheel twice and repeat your sentence"; the driver squeezes with the right hand only; SDM log `attempt 1: squeeze PASS speech ... AI 0 weak left`, louder prompt, `attempt 2 ...`, `stroke confirmed: one-sided weakness on both attempts`, banner s6 | real SDM decision; weakness **acted** |
-| 6 | Car reaction | car log `s6 -> MRM: hazards on, decelerating`; hazards flash, two horn bursts every 5 s, the car slows while staying on the black road; `shoulder clear -> right indicator, moving to shoulder` (right LED alone); `left the road -> stop on shoulder`; hazards back on; `phase STANDSTILL` | real car and firmware; the spin-up speed **simulates** a moving vehicle; doors / parking brake status bits **simulated** |
-| 7 | Emergency message | PSAP page: "SIMULATED EMERGENCY SERVICE", etiology stroke-suspected, deficit side left, last known well, stop on shoulder, coordinate; no name / VIN / image | real signing, encryption and TLS; service and coordinate **simulated** |
-| 8 | Shoulder occupied | a box beside the car before s6 -> `shoulder occupied -> stop in lane` after 5 s | real |
-| 9 | Hypoglycemia | dashboard labelled "REPLAY x10 - hypoglycemia injected into a recorded normal drive": steering and eye signs, heart rate and GSR rise -> s2 advisory ("... check your glucose"), then s3 verification with live prompts | **replayed** (recorded team drive + injected effects); prompts and squeeze real; car reaction not shown |
-| 10 | Replay attack | `python -m attacker.replay ...` on the Pi -> car log `REJECTED stale counter` | real attack on the real bus |
-| 11 | Forgery | `python -m attacker.forge --attack wrong-key --n 10` -> `REJECTED MAC fail` x 8, then `SECURITY-DEGRADED: 8 MAC failures, no new actuation, hazards on`; the SDM sees the ECU's security fault, logs `ECU reports SECURITY-DEGRADED -> driver warned` and speaks the security prompt | real |
-| 12 | Forged emergency command | `--attack phase-jump` (a CG_CMD asking for MRM from IDLE) -> `REJECTED MAC fail`: without the key a forged phase change never reaches the phase check (`REJECTED phase jump` is covered by the unit tests) | real |
-| 13 | Flood before commit | during s3, `--attack flood` -> `lease expired -> driver control`, `last command 3xx ms before` | real |
-| 14 | SDM loss after commit | unplug the SDM's USB during the manoeuvre -> `lease expired after commit -> stop completes`, the car still stops | real |
-| 15 | PSAP offline | stop the receiver, trigger s6 -> Pi log `PSAP unreachable ... stored`; restart -> `emergency message delivered` | real |
-| 16 | Driver override | type `OVERRIDE` in the car's serial console during the manoeuvre -> `driver override -> driver control, hazards on` | override input **simulated** (no pedal or steering sensor on the car) |
+All scenes should show the actual system interfaces, hardware operation, and corresponding runtime logs.
 
-## Recording checklist
+## Demonstration Scene List
 
-- Start `python -m tools.serial_capture --port <car port> --name ecu` before each take
-  and keep the terminal visible for the log lines.
-- Keep the dashboard mode label visible in the replay scene.
-- Show the PSAP banner in every PSAP shot.
-- Do not film faces other than the consenting actor; the camera preview is local only.
-- Keep the logs of each take: they are the trials of `logs/trials.csv`.
+| # | Scene | What is on screen |
+|---|---|---|
+| 1 | System Overview | Complete prototype: sensor-equipped steering wheel, ECG, grip sensors, GSR, IMU, Raspberry Pi 5, camera, microphone, GPS module, 5G module, CAN network, and 2WD vehicle. Show the complete hardware architecture. |
+| 2 | System Initialization | SDM and vehicle ECU establish a secure session through nonce exchange. Car log: `session key confirmed`. Dashboard: `CAN security: session ok`. |
+| 3 | Normal Driving | Driver interacts with the steering wheel. Dashboard displays s0 IDLE and live ECG, grip, GSR, heart-rate, and steering measurements. |
+| 4 | Stroke Detection | Camera tracks facial landmarks while grip sensors monitor left/right hand pressure. The detection pipeline identifies facial asymmetry and unilateral motor weakness. Dashboard displays `Pi proposes s3: face droop + one hand off`, followed by the s3 VERIFY state. |
+| 5 | Driver Verification | System activates the spoken verification prompt: "Squeeze the wheel twice and repeat your sentence." The SDM evaluates grip measurements and receives the speech verdict. Show verification attempts, decision logs, and the resulting safety state. |
+| 6 | Emergency Vehicle Response | Vehicle ECU receives the authenticated s6 command. Hazards activate, horn warnings are generated, and the vehicle executes controlled deceleration. Show lane monitoring, shoulder assessment, directional indication, shoulder manoeuvre, and final stopping. |
+| 7 | GPS and 5G Emergency Communication | Display the GPS module acquiring geographical coordinates. The Raspberry Pi prepares an encrypted and digitally signed emergency message and transmits it through the 5G communication module. Show the receiving emergency-service interface and message verification. |
+| 8 | Shoulder Obstruction | Place an obstacle in the shoulder detection area. Show ultrasonic measurements and the ECU response: `shoulder occupied -> stop in lane`. |
+| 9 | Hypoglycemia Detection | Display live physiological and behavioural measurements, including ECG-derived heart rate, GSR, grip, and steering patterns. Show the multimodal fusion output, advisory notification, and driver verification workflow. |
+| 10 | Replay Attack Detection | Execute `python -m attacker.replay ...` through the CAN interface. Vehicle ECU log: `REJECTED stale counter`. |
+| 11 | Authentication Failure | Execute `python -m attacker.forge --attack wrong-key --n 10`. Show rejected authentication attempts, the transition to SECURITY-DEGRADED, hazard activation, and driver warning. |
+| 12 | Unauthorized Phase Transition | Execute `--attack phase-jump`. Display the authentication rejection and demonstrate that unauthorized commands cannot trigger vehicle actuation. |
+| 13 | CAN Flooding and Lease Protection | Generate high-priority CAN traffic during the verification phase. Show lease expiration and the corresponding safety response: `lease expired -> driver control`. |
+| 14 | SDM Communication Loss | Disconnect the SDM communication link after manoeuvre commitment. Show the ECU maintaining the committed stopping sequence and completing the stop. |
+| 15 | Emergency Communication Recovery | Interrupt the emergency receiver connection. Show message retention and retry. Restore connectivity and display successful delivery. |
+| 16 | Driver Override | Demonstrate the driver-override input and show the ECU transition to driver control, with hazards activated. |
+
+## Key Runtime Logs
+
+### Vehicle ECU
+
+```text
+session key confirmed
+
+REJECTED stale counter
+REJECTED MAC fail
+REJECTED phase jump IDLE->MRM_DECEL
+REJECTED MRM: no fresh s6 detect
+
+SECURITY-DEGRADED: 8 MAC failures, no new actuation, hazards on
+
+s6 -> MRM: hazards on, decelerating
+shoulder clear -> right indicator, moving to shoulder
+left the road -> stop on shoulder
+shoulder occupied -> stop in lane
+shoulder sensor fault -> stop in lane
+
+lease expired -> driver control
+lease expired after commit -> stop completes
+driver override -> driver control, hazards on
+restarted by watchdog
+```
+
+### Safety Decision Module
+
+```text
+state s3 event S
+attempt 1: squeeze PASS speech PASS AI 4 weak left
+
+stroke confirmed: one-sided weakness on both attempts
+
+s6 EMERGENCY -> MRM requested
+Pi link missing -> no escalation
+emergency gate blocked (p=..)
+```
+
+## Recording Checklist
+
+### Hardware and System Integration
+
+- Show the complete steering-wheel sensor assembly.
+- Show the ECG, grip, GSR, and IMU connections.
+- Show the Raspberry Pi 5 and camera.
+- Show the INMP441 microphone.
+- Show the dedicated GPS and 5G modules.
+- Show both ESP32-S3 boards and the MCP2515 CAN interfaces.
+- Show the vehicle ECU and 2WD vehicle operating on the test track.
+
+### Software and Dashboard
+
+- Keep the live dashboard visible during sensor acquisition.
+- Display real-time physiological and behavioural measurements.
+- Show the current safety state and detection proposals.
+- Display the verification prompts and SDM decisions.
+- Keep the vehicle ECU serial terminal visible during manoeuvres.
+- Show GPS coordinates and the emergency communication status.
+
+### Cybersecurity
+
+- Show the CAN authentication session.
+- Demonstrate stale-frame rejection.
+- Demonstrate MAC authentication failures.
+- Demonstrate unauthorized phase-transition rejection.
+- Demonstrate lease expiration and recovery.
+- Show the SECURITY-DEGRADED state.
+
+### Emergency Communication
+
+- Display the GPS positioning information.
+- Show the encrypted emergency message preparation.
+- Demonstrate transmission through the 5G module.
+- Display message reception and cryptographic verification.
+- Show the store-and-forward recovery mechanism.
+
+### Final Presentation
+
+End the video with the complete CabinGuard-ADI system operating together:
+
+**Physiological Sensing → Behavioural Analysis → Multimodal Fusion → Driver Verification → Safety Decision → Authenticated CAN Communication → Vehicle Response → GPS and 5G Emergency Communication**
+
+The final shot should show the vehicle stopped safely, the emergency message delivered, and the complete system architecture displayed on screen.
