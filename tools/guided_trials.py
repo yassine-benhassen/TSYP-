@@ -11,13 +11,13 @@ skip it, or "n" + Enter to add a note to the log (e.g. "electrode was loose").
 from __future__ import annotations
 
 import argparse
-import sys
 import threading
 import time
 from datetime import datetime
 from pathlib import Path
 
 REPO = Path(__file__).resolve().parents[1]
+COUNTDOWN_S = 3
 
 # (label, how many, instruction, [(seconds from start, what to do now)...], length s)
 TESTS = [
@@ -34,10 +34,10 @@ TESTS = [
 ]
 
 
-def beep() -> None:
+def beep(freq: int = 1000, ms: int = 200) -> None:
     try:
         import winsound
-        winsound.Beep(1000, 200)
+        winsound.Beep(freq, ms)
     except Exception:
         print("\a", end="", flush=True)
 
@@ -78,12 +78,16 @@ def main() -> None:
     time.sleep(2)
     if lines[0] == 0:
         print("No data from the board. Is the sdm_monitor sketch flashed, and the Serial Monitor closed?")
-    print(f"\nRecording to {out}\n")
+    else:
+        print(f"Board OK ({lines[0]} lines received).")
+    print(f"Recording to {out}\n")
+    print("Get ready: sit at the wheel, electrodes on, hands on the grips.")
+    input(">>> Press Enter when you are ready to begin... ")
 
     n = 0
     try:
         for label, count, setup, steps, length in TESTS:
-            print(f"=== {label.upper()} test, {count} times ===\n{setup}\n")
+            print(f"\n=== {label.upper()} test, {count} times ===\n{setup}\n")
             for i in range(1, count + 1):
                 n += 1
                 ans = input(f"[{label} {i}/{count}] Press Enter to start (s = skip, n = note): ").strip().lower()
@@ -94,15 +98,19 @@ def main() -> None:
                 if ans == "s":
                     mark(f"T{n:02d} {label} SKIPPED")
                     continue
+                for c in range(COUNTDOWN_S, 0, -1):          # time to get in position
+                    print(f"   starting in {c}...", flush=True)
+                    beep(600, 120)
+                    time.sleep(1)
                 mark(f"T{n:02d} {label} start")
                 t0 = time.time()
                 for at, what in steps:
                     while time.time() - t0 < at:
                         time.sleep(0.02)
                     mark(f"T{n:02d} {label} {what}")
-                    if what.isupper() or what.split()[0].isupper():
+                    if what.split()[0].isupper():
                         beep()
-                    print(f"   {at:>3} s  >>> {what}")
+                    print(f"   {at:>3} s  >>> {what}", flush=True)
                 while time.time() - t0 < length:
                     time.sleep(0.02)
                 mark(f"T{n:02d} {label} end")
