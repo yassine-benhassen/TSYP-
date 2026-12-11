@@ -73,3 +73,9 @@ Test counts and pass/fail are in the CI log of each commit; they are not results
 |---|---|---|
 | Forged / counter-aware forged / replayed / tampered frames rejected, SECURITY-DEGRADED at the 8th MAC failure, lease 300 ms, link-loss rule per phase | `results/sil_security.json` | `python -m tools.sil_bench` |
 | No false escalation on normal drives, stroke and hypoglycemia confirmed with class, latency onset→s3, real-time factor (synthetic inputs) | `results/sil_detection.json` | `python -m tools.sil_bench` |
+
+## Hardware bench trials (measured)
+
+| Paper claim | File | Command |
+|---|---|---|
+| Squeeze verification detected 9/10, median 0.61 s; ECG lead-off detected 8/8, median 0.92 s; 0 lead-off flags and 13 squeeze-detector triggers in 120 s of normal holding; right FSR and MPU-6050 not functional in this session | `results/sdm_hardware.json` (raw log `logs/trials_20261211_195740.log.gz`) | `python -m tools.sdm_trials logs/trials_20261211_195740.log.gz` |
